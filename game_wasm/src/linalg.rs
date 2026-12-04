@@ -26,32 +26,43 @@ impl Vec2 {
 
     /// TUGAS 1 (Bab 3.2): Hitung hasil kali titik `u . v`.
     pub fn dot(self, _other: Vec2) -> f32 {
-        todo!("Implementasikan u.x * v.x + u.y * v.y")
+        self.x * _other.x + self.y * _other.y
     }
 
     /// TUGAS 2 (Bab 3.2): Hitung norma Euclidean (panjang vektor) `||v||`.
     pub fn norm(self) -> f32 {
-        todo!("Implementasikan sqrt(v . v)")
+        self.dot(self).sqrt()
     }
 
     /// TUGAS 3 (Bab 3.2): Normalisasi vektor (kembalikan `(0, 0)` jika normanya kurang dari `1e-6`).
     pub fn normalize(self) -> Vec2 {
-        todo!("Implementasikan v / ||v||")
+        let len = self.norm();
+        if len < 1e-6 {
+            Vec2::new(0.0, 0.0)
+        } else {
+            self.scale(1.0 / len)
+        }
     }
 
     /// TUGAS 4 (Bab 3.3): Proyeksikan vektor `u` (`self`) secara ortogonal pada vektor `a`.
     /// Rumus `proj_a(u) = ((u . a) / (a . a)) * a`
     /// Kembalikan `(0, 0)` jika `a . a` kurang dari `1e-12` untuk menghindari pembagian dengan nol.
     pub fn project_onto(self, _a: Vec2) -> Vec2 {
-        todo!("Implementasikan proyeksi ortogonal")
+        let denom = _a.dot(_a);
+        if denom < 1e-12 {
+            Vec2::new(0.0, 0.0)
+        } else {
+            _a.scale(self.dot(_a) / denom)
+        }
     }
 
     /// TUGAS 5 (Bab 3.3): Hitung kecepatan luncur dengan mengurangi komponen yang sejajar dengan vektor normal dinding.
     /// Rumus `v_slide = v - proj_normal(v)`
     pub fn slide_along_wall(self, _wall_normal: Vec2) -> Vec2 {
-        todo!("Implementasikan komponen ortogonal terhadap normal dinding")
+        self.sub(self.project_onto(_wall_normal))
     }
 }
+
 
 /// TUGAS 6 (Bab 3.2): Deteksi pemain dalam jangkauan dan sudut pandang Trainer.
 /// Kembalikan `true` jika jarak ke pemain tidak melebihi `range` dan sudut antara arah
@@ -64,7 +75,19 @@ pub fn trainer_can_see(
     _fov_degrees: f32,
 ) -> bool {
     let _ = PI; // Gunakan (fov_degrees * 0.5 * PI / 180.0).cos()
-    todo!("Implementasikan deteksi jarak (Norm) dan sudut pandang (Dot Product)")
+    let d = _player_pos.sub(_trainer_pos);
+    let dist = d.norm();
+    if dist > _range {
+        return false;
+    }
+    if dist < 1e-6 {
+        return true
+    }
+    let d_dir = d.normalize();
+    let f_dir = _trainer_dir.normalize();
+    let cos_theta = d_dir.dot(f_dir);
+    let cos_half_fov = (_fov_degrees * 0.5 * PI / 180.0).cos();
+    cos_theta >= cos_half_fov
 }
 
 // ==========================================
