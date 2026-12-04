@@ -26,7 +26,8 @@ impl Vec2 {
 
     /// TUGAS 1 (Bab 3.2): Hitung hasil kali titik `u . v`.
     pub fn dot(self, _other: Vec2) -> f32 {
-        self.x * other.x + self.y * other.y
+        self.x * _other.x + self.y * _other.y
+    }
 
     /// TUGAS 2 (Bab 3.2): Hitung norma Euclidean (panjang vektor) `||v||`.
     pub fn norm(self) -> f32 {
@@ -47,11 +48,11 @@ impl Vec2 {
     /// Rumus `proj_a(u) = ((u . a) / (a . a)) * a`
     /// Kembalikan `(0, 0)` jika `a . a` kurang dari `1e-12` untuk menghindari pembagian dengan nol.
     pub fn project_onto(self, _a: Vec2) -> Vec2 {
-        let denom = a.dot(a);
+        let denom = _a.dot(_a);
         if denom < 1e-12 {
             Vec2::new(0.0, 0.0)
         } else {
-            a.scale(self.dot(a) / denom)
+            _a.scale(self.dot(_a) / denom)
         }
     }
 
@@ -61,6 +62,7 @@ impl Vec2 {
         self.sub(self.project_onto(_wall_normal))
     }
 }
+
 
 /// TUGAS 6 (Bab 3.2): Deteksi pemain dalam jangkauan dan sudut pandang Trainer.
 /// Kembalikan `true` jika jarak ke pemain tidak melebihi `range` dan sudut antara arah
@@ -75,16 +77,16 @@ pub fn trainer_can_see(
     let _ = PI; // Gunakan (fov_degrees * 0.5 * PI / 180.0).cos()
     let d = _player_pos.sub(_trainer_pos);
     let dist = d.norm();
-    if dist > range {
+    if dist > _range {
         return false;
     }
     if dist < 1e-6 {
         return true
     }
     let d_dir = d.normalize();
-    let f_dir = trainer_dir.normalize();
+    let f_dir = _trainer_dir.normalize();
     let cos_theta = d_dir.dot(f_dir);
-    let cos_half_fov = (fov_degrees * 0.5 * PI / 180.0).cos();
+    let cos_half_fov = (_fov_degrees * 0.5 * PI / 180.0).cos();
     cos_theta >= cos_half_fov
 }
 
