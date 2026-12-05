@@ -228,16 +228,13 @@ impl GameEngine {
         }
     }
 
-    
     fn render(&mut self) {
-        // Menggambar lantai dan objek MAP
         for ty in 0..10 {
             for tx in 0..15 {
                 let c = match MAP[ty][tx] {
-                    1 => [212, 163, 115, 255], // Cokelat kayu
-                    2 => [189, 224, 254, 255], // Biru es
-                    3 => [200, 247, 220, 255], // Mint Wind Zone
-                    _ => [255, 243, 226, 255], // Cream
+                    1 => [45, 90, 55, 255],
+                    2 => [165, 225, 250, 255],
+                    _ => [130, 200, 100, 255],
                 };
 
                 self.draw_rect(
@@ -249,49 +246,18 @@ impl GameEngine {
                 );
             }
         }
-        
-        // Dekorasi kipas pada setiap Wind Zone     
-        let fan_color = [120, 190, 220, 255];
-        let hub_color = [212, 163, 115, 255];
-
-        // Posisi tengah setiap kelompok Wind Zone
-        let fan_positions = [
-            (48, 40),   // Wind Zone pertama
-            (144, 72),  // Wind Zone kedua
-            (112, 104), // Wind Zone ketiga
-        ];
-
-        for (fx, fy) in fan_positions {
-            // Baling-baling kipas
-            self.draw_rect(fx - 1, fy - 5, 2, 4, fan_color);
-            self.draw_rect(fx - 5, fy - 1, 4, 2, fan_color);
-            self.draw_rect(fx + 1, fy + 1, 4, 2, fan_color);
-            self.draw_rect(fx - 1, fy + 1, 2, 4, fan_color);
-
-            // Bagian tengah kipas
-            self.draw_rect(fx - 1, fy - 1, 2, 2, hub_color);
-        }
-
-        // Menggambar Corgi
-        let (tx, ty) = (
-            self.trainer_pos.x as i32,
-            self.trainer_pos.y as i32,
-        );
-
+        let (tx, ty) = (self.trainer_pos.x as i32, self.trainer_pos.y as i32);
         self.draw_rect(tx + 2, ty + 2, 12, 12, [40, 80, 220, 255]);
-
+        // Indikator arah hadap Trainer
         let face_x = tx + 7 + (self.trainer_dir.x * 4.0) as i32;
         let face_y = ty + 7 + (self.trainer_dir.y * 4.0) as i32;
-
         self.draw_rect(face_x, face_y, 2, 2, [255, 235, 120, 255]);
 
         // Indikator ketika Corgi mendeteksi Mochi
         if self.spotted {
-            self.draw_rect(tx + 6, ty - 12, 4, 8, [255, 50, 50, 255]);
-            self.draw_rect(tx + 6, ty - 2, 4, 2, [255, 50, 50, 255]);
+            self.draw_rect(tx + 6, ty - 12, 4, 8, [235, 64, 82, 255]);
+            self.draw_rect(tx + 6, ty - 2, 4, 2, [235, 64, 82, 255]);
         }
-
-        // Menggambar Mochi
         self.draw_rect(
             self.player_pos.x as i32 + 2,
             self.player_pos.y as i32 + 2,
