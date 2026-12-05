@@ -11,17 +11,21 @@ const BTN_DOWN: u8 = 1 << 1;
 const BTN_LEFT: u8 = 1 << 2;
 const BTN_RIGHT: u8 = 1 << 3;
 
-// 0 = Rumput, 1 = Dinding, 2 = Lantai Es
+// 0 = Lantai kafe
+// 1 = Meja, counter, dan dinding
+// 2 = Lantai es licin
+// 3 = Wind Zone (kipas angin)
+
 const MAP: [[u8; 15]; 10] = [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 2, 2, 2, 2, 2, 0, 0, 1, 1, 0, 0, 1],
-    [1, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 1],
+    [1, 0, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 1],
+    [1, 0, 1, 1, 0, 0, 0, 0, 3, 3, 0, 1, 1, 0, 1],
+    [1, 2, 1, 1, 0, 0, 0, 2, 2, 2, 0, 1, 1, 0, 1],
+    [1, 2, 0, 0, 0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 0, 1],
+    [1, 0, 0, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 0, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
 ];
 
@@ -52,7 +56,7 @@ impl GameEngine {
             buffer: vec![0; WIDTH * HEIGHT * 4],
             player_pos: Vec2::new(pos_x, pos_y),
             player_vel: Vec2::new(0.0, 0.0),
-            trainer_pos: Vec2::new(176.0, 96.0),
+            trainer_pos: Vec2::new(176.0, 48.0),
             trainer_dir: Vec2::new(-1.0, 0.0),
             spotted: false,
             input_mask: 0,
@@ -95,15 +99,39 @@ impl GameEngine {
         if self.input_mask & BTN_RIGHT != 0 {
             input.x += 1.0;
         }
+        
+        let tile = self.tile_at(
+            self.player_pos.x + 8.0,
+            self.player_pos.y + 8.0
+        );
 
-        let tile = self.tile_at(self.player_pos.x + 8.0, self.player_pos.y + 8.0);
+        // Gerakan dasar dan inersia lantai es
         if tile == 2 {
             if input.norm() > 0.0 {
                 let target = input.normalize().scale(1.6);
-                self.player_vel = self.player_vel.add(target.sub(self.player_vel).scale(0.1));
+                self.player_vel = self.player_vel.add(
+                    target.sub(self.player_vel).scale(0.1)
+                );
             }
         } else {
             self.player_vel = input.normalize().scale(1.5);
+        }
+
+        // Wind Zone: menambahkan gaya angin
+        if tile == 3 {
+            let wind = Vec2::new(0.0, 0.45);
+
+            self.player_vel = self.player_vel.add(wind);
+
+            // Membatasi kecepatan maksimum
+            let max_speed = 2.2;
+            let speed = self.player_vel.norm();
+
+            if speed > max_speed {
+                self.player_vel = self.player_vel
+                    .normalize()
+                    .scale(max_speed);
+            }
         }
 
         let mut next = self.player_pos.add(self.player_vel);
@@ -116,7 +144,7 @@ impl GameEngine {
             next.y = self.player_pos.y;
         }
         self.player_pos = next;
-
+        self.update_trainer();
         self.spotted = trainer_can_see(
             self.trainer_pos,
             self.trainer_dir,
@@ -126,6 +154,46 @@ impl GameEngine {
         );
         self.render();
     }
+
+    fn update_trainer(&mut self) {
+        let p1 = Vec2::new(64.0, 48.0);
+        let p2 = Vec2::new(176.0, 48.0);
+
+        let mut target = if self.trainer_dir.x < 0.0 {
+            p1
+        } else {
+            p2
+        };
+
+        let mut difference = target.sub(self.trainer_pos);
+        let distance = difference.norm();
+
+        if distance < 2.0 {
+            self.trainer_dir = if self.trainer_dir.x < 0.0 {
+                Vec2::new(1.0, 0.0)
+            } else {
+                Vec2::new(-1.0, 0.0)
+            };
+
+            target = if self.trainer_dir.x < 0.0 {
+                p1
+            } else {
+                p2
+            };
+
+            difference = target.sub(self.trainer_pos);
+        }
+
+        let direction = difference.normalize();
+
+        self.trainer_dir = direction;
+
+        let patrol_speed = 0.6;
+        self.trainer_pos = self.trainer_pos.add(
+            self.trainer_dir.scale(patrol_speed)
+        );
+    }
+
 
     fn tile_at(&self, px: f32, py: f32) -> u8 {
         let tx = (px.floor() as i32).div_euclid(16).clamp(0, 14) as usize;
@@ -160,123 +228,42 @@ impl GameEngine {
         }
     }
 
-    fn draw_mochi(&mut self, x: i32, y: i32) {
-        // 1=Outline coklat, 2=putih mochi, 3= pink pipi/telinga, 4= mata/mulut, 5=lonceng emas
-        const SPRITE: [[u8; 16]; 16] = [
-            [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0],
-            [0, 1, 3, 2, 1, 0, 0, 0, 0, 0, 0, 1, 2, 3, 1, 0],
-            [0, 1, 3, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 3, 1, 0],
-            [0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0],
-            [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1],
-            [1, 2, 2, 2, 4, 4, 2, 2, 2, 2, 4, 4, 2, 2, 2, 1],
-            [1, 2, 2, 2, 4, 4, 2, 2, 2, 2, 4, 4, 2, 2, 2, 1],
-            [1, 2, 3, 3, 2, 2, 2, 3, 3, 2, 2, 2, 3, 3, 2, 1],
-            [0, 1, 2, 2, 2, 2, 4, 2, 2, 4, 2, 2, 2, 2, 1, 0],
-            [0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0],
-            [0, 0, 0, 1, 3, 3, 3, 5, 5, 3, 3, 3, 1, 0, 0, 0],
-            [0, 0, 1, 2, 2, 2, 2, 5, 5, 2, 2, 2, 2, 1, 0, 0],
-            [0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 0],
-            [0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 0],
-            [0, 0, 0, 1, 2, 2, 1, 0, 0, 1, 2, 2, 1, 0, 0, 0],
-            [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
-        ];
-        for (dy, row) in SPRITE.iter().enumerate(){
-            for (dx, &px) in row.iter().enumerate(){
-                let rgba = match px {
-                    1 => [74, 55, 62, 255],
-                    2 => [255, 252, 253, 255],
-                    3 => [255, 168, 198, 255],
-                    4 => [52, 38, 45, 255],
-                    5 => [255, 214, 102, 255],
-                    _ => continue,
-                };
-                self.draw_rect(x + dx as i32, y + dy as i32, 1, 1, rgba);
-            }
-        }
-    }
-    
-    fn draw_corgi(&mut self, x: i32, y: i32) {
-        // 1=outline, 2=bulu oren corgi, 3= putih dada/moncong meng, 4=mata/hidung, 5=pink telinga/lidah
-        const SPRITE: [[u8; 16]; 16] = [
-            [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0],
-            [1, 2, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5, 2, 1],
-            [1, 2, 5, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 5, 2, 1],
-            [0, 1, 2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 1, 0],
-            [1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 2, 1],
-            [1, 2, 2, 2, 4, 2, 3, 3, 3, 3, 2, 4, 2, 2, 2, 1],
-            [1, 2, 2, 2, 2, 3, 3, 4, 4, 3, 3, 2, 2, 2, 2, 1],
-            [0, 1, 2, 2, 3, 3, 3, 5, 5, 3, 3, 3, 2, 2, 1, 0],
-            [0, 0, 1, 1, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 0, 0],
-            [0, 0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1, 0, 0],
-            [0, 0, 1, 2, 2, 3, 3, 3, 3, 3, 3, 2, 2, 1, 0, 0],
-            [0, 0, 1, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 1, 0, 0],
-            [0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 0],
-            [0, 0, 0, 1, 3, 3, 1, 0, 0, 1, 3, 3, 1, 0, 0, 0],
-            [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        ];
-        for (dy, row) in SPRITE.iter().enumerate() {
-            for (dx, &px) in row.iter().enumerate() {
-                let rgba = match px {
-                    1 => [74, 50, 35, 255],
-                    2 => [245, 166, 78, 255],
-                    3 => [255, 250, 244, 255],
-                    4 => [45, 34, 30, 255],
-                    5 => [255, 148, 175, 255],
-                    _ => continue,
-                };
-                self.draw_rect(x + dx as i32, y + dy as i32, 1, 1, rgba);
-            }
-        }
-    }
-
-    fn draw_vector_line(&mut self, start: Vec2, vec: Vec2, rgba: [u8; 4]) {
-        let steps = vec.norm().ceil() as i32;
-        if steps <= 0 {
-            return;
-        }
-        for i in 0..=steps {
-            let t = i as f32 / steps as f32;
-            let p = start.add(vec.scale(t));
-            self.draw_rect(p.x.round() as i32, p.y.round() as i32, 1, 1, rgba);
-        }
-    }
-
     fn render(&mut self) {
-        //palet warna pastel untuk kafe mochi
         for ty in 0..10 {
             for tx in 0..15 {
                 let c = match MAP[ty][tx] {
-                    1 => [244, 162, 184, 255], //dinding warna pink stroberi
-                    2 => [189, 224, 254, 255], //lantai es warna biru pastel
-                    _ => [255, 248, 231, 255], //lantai kafe warna krem
+                    1 => [45, 90, 55, 255],
+                    2 => [165, 225, 250, 255],
+                    _ => [130, 200, 100, 255],
                 };
-                self.draw_rect(tx as i32 * 16, ty as i32 * 16, 16, 16, c);
+
+                self.draw_rect(
+                    tx as i32 * 16,
+                    ty as i32 * 16,
+                    16,
+                    16,
+                    c,
+                );
             }
         }
-
-        //gambar corgi penjaga & unit vektor
         let (tx, ty) = (self.trainer_pos.x as i32, self.trainer_pos.y as i32);
-        self.draw_corgi(tx, ty);
-        let c_center = Vec2::new(self.trainer_pos.x + 8.0, self.trainer_pos.y + 8.0);
-        let los_vec = self.trainer_dir.normalize().scale(22.0);
-        let los_color = if self.spotted {
-            [253, 64, 82, 255]
-        } else {
-            [255, 183, 3, 255]
-        };
-        self.draw_vector_line(c_center, los_vec, los_color);
+        self.draw_rect(tx + 2, ty + 2, 12, 12, [40, 80, 220, 255]);
+        // Indikator arah hadap Trainer
+        let face_x = tx + 7 + (self.trainer_dir.x * 4.0) as i32;
+        let face_y = ty + 7 + (self.trainer_dir.y * 4.0) as i32;
+        self.draw_rect(face_x, face_y, 2, 2, [255, 235, 120, 255]);
 
+        // Indikator ketika Corgi mendeteksi Mochi
         if self.spotted {
             self.draw_rect(tx + 6, ty - 12, 4, 8, [235, 64, 82, 255]);
             self.draw_rect(tx + 6, ty - 2, 4, 2, [235, 64, 82, 255]);
         }
-
-        //gambar kucing mochi & garis vektor kecepatan gerak
-        self.draw_mochi(self.player_pos.x as i32, self.player_pos.y as i32);
-        if self.player_vel.norm() > 0.05 {
-            let p_center = Vec2::new(self.player_pos.x + 8.0, self.player_pos.y + 8.0);
-            self.draw_vector_line(p_center, self.player_vel.scale(8.0), [235, 90, 145, 255]);
-        }
+        self.draw_rect(
+            self.player_pos.x as i32 + 2,
+            self.player_pos.y as i32 + 2,
+            12,
+            12,
+            [225, 55, 55, 255],
+        );
     }
 }

@@ -3,36 +3,220 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Starter Kit - Vector Valley</title>
+  <title>Mochi Cat Delivery</title>
   <style>
-    * { box-sizing: border-box; user-select: none; }
-    input { user-select: text; }
-    body { margin: 0; background: #1a1b26; color: #fff; font-family: monospace; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; touch-action: none; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; background: #24283b; font-size: 12px; }
-    .topbar-right { display: flex; align-items: center; gap: 8px; }
-    #btn-save { padding: 6px 10px; border-radius: 4px; border: none; background: #7aa2f7; color: #1a1b26; font-weight: bold; cursor: pointer; }
-    #btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
-    .screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8px; min-height: 0; }
-    canvas { width: 100%; max-width: 720px; max-height: 100%; aspect-ratio: 3/2; image-rendering: pixelated; border: 4px solid #414868; border-radius: 8px; background: #11131c; }
-    .controls { display: none; height: 34dvh; padding: 12px 24px; justify-content: space-between; align-items: center; background: #24283b; }
-    @media (pointer: coarse) { .controls { display: flex; } }
-    .dpad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 4px; }
-    .btn { background: #414868; border: none; border-radius: 8px; color: #fff; font-size: 18px; touch-action: none; }
-    .btn:active { background: #7aa2f7; color: #1a1b26; }
-    #login-box { position: fixed; inset: 0; background: #1a1b26; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; z-index: 10; padding: 16px; }
-    #login-form { display: flex; flex-direction: column; gap: 10px; align-items: center; }
-    #login-form input, #login-form button { width: 240px; padding: 9px; border-radius: 4px; border: none; font-family: monospace; }
-    #login-error { color: #f7768e; font-size: 12px; max-width: 280px; text-align: center; min-height: 16px; }
-    #save-msg { color: #9ece6a; font-size: 12px; }
+    
+* {
+  box-sizing: border-box;
+  user-select: none;
+}
+
+input {
+  user-select: text;
+}
+
+:root {
+  --pink: #f5b8c8;
+  --pink-dark: #d982a0;
+  --cream: #fff8ed;
+  --mint: #c8e6d0;
+  --mint-dark: #8fbea0;
+  --blue: #b9e4f5;
+  --brown: #72545b;
+  --text: #634d55;
+}
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--text);
+  font-family: monospace;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #f9dce4;
+  border-bottom: 3px solid var(--pink);
+  font-size: 12px;
+  color: var(--brown);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#btn-save {
+  padding: 9px 13px;
+  border-radius: 10px;
+  border: 2px solid var(--pink-dark);
+  background: var(--pink);
+  color: var(--brown);
+  font-weight: bold;
+  cursor: pointer;
+  font-family: monospace;
+}
+
+#btn-save:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+  min-height: 0;
+  gap: 12px;
+}
+
+canvas {
+  width: 100%;
+  max-width: 720px;
+  max-height: 100%;
+  aspect-ratio: 3/2;
+  image-rendering: pixelated;
+  border: 5px solid var(--pink);
+  border-radius: 14px;
+  background: var(--mint);
+  box-shadow: 0 5px 0 #e9c5ce;
+}
+
+#hud {
+  font-size: 12px;
+  color: var(--brown);
+  text-align: center;
+  line-height: 1.6;
+  padding: 8px 14px;
+  background: #fce8ed;
+  border: 2px solid #f3c4d2;
+  border-radius: 10px;
+  max-width: 95%;
+}
+
+.controls {
+  display: none;
+  height: 34dvh;
+  padding: 12px 24px;
+  justify-content: space-between;
+  align-items: center;
+  background: #f9dce4;
+}
+
+@media (pointer: coarse) {
+  .controls {
+    display: flex;
+  }
+}
+
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  grid-template-rows: repeat(3, 48px);
+  gap: 4px;
+}
+
+.btn {
+  background: var(--mint);
+  border: 2px solid var(--mint-dark);
+  border-radius: 12px;
+  color: var(--brown);
+  font-size: 18px;
+  touch-action: none;
+}
+
+.btn:active {
+  background: var(--pink);
+}
+
+#login-box {
+  position: fixed;
+  inset: 0;
+  background: var(--cream);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  z-index: 10;
+  padding: 16px;
+}
+
+#login-box h3 {
+  color: var(--pink-dark);
+  font-size: 24px;
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+#login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  background: white;
+  padding: 24px;
+  border: 3px solid #f3c4d2;
+  border-radius: 18px;
+  box-shadow: 0 5px 0 #ead0d6;
+}
+
+#login-form input,
+#login-form button {
+  width: 240px;
+  padding: 11px;
+  border-radius: 9px;
+  border: 2px solid #ead4da;
+  font-family: monospace;
+}
+
+#login-form input {
+  background: #fffaf8;
+  color: var(--brown);
+}
+
+#login-form button {
+  background: var(--pink);
+  color: var(--brown);
+  font-weight: bold;
+  border-color: var(--pink-dark);
+  cursor: pointer;
+}
+
+#login-error {
+  color: #d45c79;
+  font-size: 12px;
+  max-width: 280px;
+  text-align: center;
+  min-height: 16px;
+}
+
+#save-msg {
+  color: #6d9e7d;
+  font-size: 12px;
+}
   </style>
 </head>
 <body>
   <div id="login-box">
-    <h3>Vector Valley (SQLite Starter)</h3>
+    <h3> 🐱 Mochi Cat Delivery 🐱</h3>
     <form id="login-form">
       <input id="uname" placeholder="Nama pengguna / NIM" autocomplete="username" required />
       <input id="upass" type="password" placeholder="Kata sandi akun uji" autocomplete="current-password" required />
-      <button id="btn-go" type="submit" style="background:#7aa2f7;color:#1a1b26;font-weight:bold;cursor:pointer;">Login dan Muat Progres</button>
+      <button id="btn-go" type="submit" style="background:#f28bb5;color:#634d55;font-weight:bold;cursor:pointer;">Login dan Muat Progres</button>
     </form>
     <p id="login-error"></p>
   </div>
@@ -46,7 +230,7 @@
   </div>
   <div class="screen">
     <canvas id="gba" width="240" height="160"></canvas>
-    <p id="hud" style="font-size:12px;color:#a9b1d6;text-align:center;">Login untuk mulai bermain.</p>
+    <p id="hud">🐾 Login untuk mulai bermain!</p>
   </div>
   <div class="controls">
     <div class="dpad">
@@ -71,6 +255,9 @@
     let engine = null;
     let animId = null;
     let mask = 0;
+
+    let corgiSpotted = 0;
+    let previousSpotted = false;
 
     const keys = {
       ArrowUp: 1, KeyW: 1,
@@ -140,6 +327,8 @@
         const wasm = await wasmMod.default();
         engine = new wasmMod.GameEngine(data.pos_x, data.pos_y);
         const userId = data.user_id;
+        corgiSpotted = data.corgi_spotted ?? 0;
+        previousSpotted = false;
         upassInput.value = '';
         saveMsgEl.textContent = '';
 
@@ -157,10 +346,18 @@
             ctx.putImageData(new ImageData(px, 240, 160), 0, 0);
             const posText = `(${engine.get_pos_x().toFixed(1)}, ${engine.get_pos_y().toFixed(1)})`;
             statusEl.textContent = `ID pengguna: ${userId} | Posisi: ${posText}`;
-            hudEl.style.color = engine.is_spotted() ? '#f7768e' : '#a9b1d6';
-            hudEl.textContent = engine.is_spotted()
-              ? '⚠️ TERDETEKSI OLEH TRAINER! (Bab 3.2, hasil kali titik)'
-              : 'Gerak: WASD atau tombol panah | Lantai es: inersia | Dinding: proyeksi (Bab 3.3)';
+            const spotted = engine.is_spotted();
+
+            if (spotted && !previousSpotted) {
+              corgiSpotted++;
+            }
+
+            previousSpotted = spotted;
+
+            hudEl.style.color = spotted ? '#f7768e' : '#a9b1d6';
+            hudEl.textContent = spotted
+              ? `🐶 Meow! Ketahuan Corgi! | Total tertangkap: ${corgiSpotted}`
+              : `🐾 Total tertangkap Corgi: ${corgiSpotted} | WASD untuk bergerak`;
             animId = requestAnimationFrame(loop);
           } catch (err) {
             hudEl.style.color = '#f7768e';
@@ -190,6 +387,7 @@
           body: JSON.stringify({
             pos_x: engine.get_pos_x(),
             pos_y: engine.get_pos_y(),
+            corgi_spotted: corgiSpotted,
           }),
         });
         if (resp.status === 401) {
