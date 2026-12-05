@@ -1,8 +1,22 @@
-# Vector Valley - Starter Kit Aljabar Linear (Bab 3)
+# Mochi Cat Delivery 
 
-Proyek pembelajaran berbasis proyek (*Project-Based Learning*) menggunakan game RPG bergaya Game Boy Advance ($240 \times 160$ piksel) yang berjalan di peramban dengan **Rust + WebAssembly (WASM)** dan menggunakan **Axum + SQLite** di sisi server.
+Mochi Cat Delivery merupakan game RPG sederhana bertema kafe yang dikembangkan sebagai proyek praktikum mata kuliah Aljabar Linear. Game ini dibangun menggunakan Rust dan WebAssembly (WASM) untuk mekanisme permainan, serta Axum dan SQLite sebagai backend dan penyimpanan data.
 
-Mahasiswa bertugas mengimplementasikan fondasi matematika **Bab 3: Ruang Vektor Euclidean** (*Elementary Linear Algebra* - Howard Anton), memodifikasi mekanik game berbasis vektor, serta memperbarui skema basis data SQLite untuk menyimpan progres permainan.
+Proyek ini menerapkan konsep Bab 3: Ruang Vektor Euclidean dari buku Elementary Linear Algebra karya Howard Anton, khususnya pada mekanisme pergerakan karakter, perhitungan kecepatan, tabrakan dengan dinding, dan deteksi NPC.
+
+Pengembangan dilakukan secara berkelompok dengan menggabungkan implementasi matematika vektor, pengembangan gameplay, desain antarmuka, dan persistensi data permainan.
+
+# Fitur Game 
+1. Character Movement: Menggerakkan karakter Mochi menggunakan tombol WASD dengan menerapkan operasi vektor.
+2. Pixel Art Character: Menggunakan sprite pixel art Mochi Cat dan Corgi berukuran 16×16 piksel.
+3. Vector Visualization: Menampilkan visualisasi garis vektor untuk menunjukkan arah pandang Corgi dan kecepatan gerak Mochi.
+4. Sliding Wall Collision: Menerapkan mekanisme collision agar karakter dapat bergeser ketika menabrak dinding.
+5. Ice Tile: Mengimplementasikan momentum pergerakan menggunakan interpolasi vektor ketika karakter berada di lantai es.
+6. Wind Zone: Menambahkan gaya angin berupa vektor (0, 0.45) yang memengaruhi kecepatan karakter ketika memasuki area tertentu.
+7. NPC Line of Sight: Mengimplementasikan deteksi karakter berdasarkan jarak dan sudut pandang Corgi.
+8. NPC Trainer Patrol: Corgi bergerak secara otomatis bolak-balik antara dua titik patroli menggunakan vektor arah yang dinormalisasi.
+9. Custom Map: Mengembangkan peta permainan dengan kombinasi lantai biasa, dinding, lantai es, dan Wind Zone.
+10. SQLite Save & Load: Menyimpan dan memuat progres permainan menggunakan database SQLite.
 
 | Atribut | Keterangan |
 | :--- | :--- |
@@ -168,3 +182,18 @@ Unggah hasil pekerjaanmu pada penugasan di **Microsoft Teams** dengan menyertaka
 2. **Berkas `server/game.db`** hasil pengujianmu sendiri di dalam paket pengumpulan (berisi minimal satu akun dengan nama atau NIM-mu, serta kolom baru hasil migrasi SQLite). *(Catatan: apabila kamu juga meng-commit ke Git pribadi, file `.db` ada di `.gitignore`, sehingga perlu ditambahkan eksplisit dengan `git add -f server/game.db`.)*
 3. **Penjelasan singkat (3-5 kalimat)** di bagian bawah `README.md` (dan pada Isian 5.1 di Jobsheet) mengenai **modifikasi vektor** yang kamu buat.
 4. **Berkas [`docs/JOBSHEET_BAB3_VECTOR_VALLEY.docx`](docs/JOBSHEET_BAB3_VECTOR_VALLEY.docx)** yang telah diisi lengkap (potongan kode, tangkapan layar yang menunjukkan terminal, peramban, dan isi `game.db`, serta jawaban analisis).
+
+---
+
+## 8. Implementasi dan Modifikasi Vektor
+Pada proyek Mochi Cat Delivery dilakukan pengembangan fitur permainan dengan menerapkan konsep vektor Euclidean. Fitur Wind Zone menggunakan penjumlahan vektor untuk menambahkan gaya angin sebesar (0.0, 0.45) pada kecepatan pemain, sedangkan NPC Trainer Patrol menggunakan pengurangan dan normalisasi vektor untuk menentukan arah pergerakan Corgi di antara dua titik tujuan. Pengembangan Custom Map & Obstacle dilakukan sebagian dengan memanfaatkan konsep vektor pada pergerakan di lantai es dan mekanisme geser saat terjadi tabrakan dengan dinding. Selain itu, visualisasi vektor diterapkan melalui garis yang menunjukkan arah hadap Corgi dan arah kecepatan Mochi, sementara dot product dan norma Euclidean digunakan untuk mendukung deteksi pemain berdasarkan jarak dan sudut pandang Corgi. Hasil pengujian menunjukkan bahwa fitur Wind Zone, pergerakan karakter di lantai es, mekanisme geser saat menabrak dinding, patroli dan deteksi pemain oleh Corgi, serta penyimpanan dan pemuatan data permainan berhasil berjalan sesuai harapan.
+
+---
+
+# Identitas Kelompok
+Kelompok : 6
+Kelas    : 2C-TI4
+| No | Nama | NIM |
+| 1. | Falisha Reyhana | 251524067 | 
+| 2. | Nesya Fadillah Kinantiasa | 251524081 |
+| 3. | Salsabila Ramdhani Zahra | 251524086|
