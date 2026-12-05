@@ -11,17 +11,21 @@ const BTN_DOWN: u8 = 1 << 1;
 const BTN_LEFT: u8 = 1 << 2;
 const BTN_RIGHT: u8 = 1 << 3;
 
-// 0 = Rumput, 1 = Dinding, 2 = Lantai Es
+// 0 = Lantai kafe
+// 1 = Meja, counter, dan dinding
+// 2 = Lantai es licin
+// 3 = Wind Zone (kipas angin)
+
 const MAP: [[u8; 15]; 10] = [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 2, 2, 2, 2, 2, 0, 0, 1, 1, 0, 0, 1],
-    [1, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 1],
+    [1, 0, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 1],
+    [1, 0, 1, 1, 0, 0, 0, 0, 3, 3, 0, 1, 1, 0, 1],
+    [1, 2, 1, 1, 0, 0, 0, 2, 2, 2, 0, 1, 1, 0, 1],
+    [1, 2, 0, 0, 0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 0, 1],
+    [1, 0, 0, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 0, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
 ];
 
@@ -95,15 +99,39 @@ impl GameEngine {
         if self.input_mask & BTN_RIGHT != 0 {
             input.x += 1.0;
         }
+        
+        let tile = self.tile_at(
+            self.player_pos.x + 8.0,
+            self.player_pos.y + 8.0
+        );
 
-        let tile = self.tile_at(self.player_pos.x + 8.0, self.player_pos.y + 8.0);
+        // Gerakan dasar dan inersia lantai es
         if tile == 2 {
             if input.norm() > 0.0 {
                 let target = input.normalize().scale(1.6);
-                self.player_vel = self.player_vel.add(target.sub(self.player_vel).scale(0.1));
+                self.player_vel = self.player_vel.add(
+                    target.sub(self.player_vel).scale(0.1)
+                );
             }
         } else {
             self.player_vel = input.normalize().scale(1.5);
+        }
+
+        // Wind Zone: menambahkan gaya angin
+        if tile == 3 {
+            let wind = Vec2::new(0.0, 0.45);
+
+            self.player_vel = self.player_vel.add(wind);
+
+            // Membatasi kecepatan maksimum
+            let max_speed = 2.2;
+            let speed = self.player_vel.norm();
+
+            if speed > max_speed {
+                self.player_vel = self.player_vel
+                    .normalize()
+                    .scale(max_speed);
+            }
         }
 
         let mut next = self.player_pos.add(self.player_vel);
@@ -200,27 +228,70 @@ impl GameEngine {
         }
     }
 
+    
     fn render(&mut self) {
+        // Menggambar lantai dan objek MAP
         for ty in 0..10 {
             for tx in 0..15 {
                 let c = match MAP[ty][tx] {
-                    1 => [45, 90, 55, 255],
-                    2 => [165, 225, 250, 255],
-                    _ => [130, 200, 100, 255],
+                    1 => [212, 163, 115, 255], // Cokelat kayu
+                    2 => [189, 224, 254, 255], // Biru es
+                    3 => [200, 247, 220, 255], // Mint Wind Zone
+                    _ => [255, 243, 226, 255], // Cream
                 };
-                self.draw_rect(tx as i32 * 16, ty as i32 * 16, 16, 16, c);
+
+                self.draw_rect(
+                    tx as i32 * 16,
+                    ty as i32 * 16,
+                    16,
+                    16,
+                    c,
+                );
             }
         }
-        let (tx, ty) = (self.trainer_pos.x as i32, self.trainer_pos.y as i32);
+        
+        // Dekorasi kipas pada setiap Wind Zone     
+        let fan_color = [120, 190, 220, 255];
+        let hub_color = [212, 163, 115, 255];
+
+        // Posisi tengah setiap kelompok Wind Zone
+        let fan_positions = [
+            (48, 40),   // Wind Zone pertama
+            (144, 72),  // Wind Zone kedua
+            (112, 104), // Wind Zone ketiga
+        ];
+
+        for (fx, fy) in fan_positions {
+            // Baling-baling kipas
+            self.draw_rect(fx - 1, fy - 5, 2, 4, fan_color);
+            self.draw_rect(fx - 5, fy - 1, 4, 2, fan_color);
+            self.draw_rect(fx + 1, fy + 1, 4, 2, fan_color);
+            self.draw_rect(fx - 1, fy + 1, 2, 4, fan_color);
+
+            // Bagian tengah kipas
+            self.draw_rect(fx - 1, fy - 1, 2, 2, hub_color);
+        }
+
+        // Menggambar Corgi
+        let (tx, ty) = (
+            self.trainer_pos.x as i32,
+            self.trainer_pos.y as i32,
+        );
+
         self.draw_rect(tx + 2, ty + 2, 12, 12, [40, 80, 220, 255]);
+
         let face_x = tx + 7 + (self.trainer_dir.x * 4.0) as i32;
         let face_y = ty + 7 + (self.trainer_dir.y * 4.0) as i32;
+
         self.draw_rect(face_x, face_y, 2, 2, [255, 235, 120, 255]);
 
+        // Indikator ketika Corgi mendeteksi Mochi
         if self.spotted {
             self.draw_rect(tx + 6, ty - 12, 4, 8, [255, 50, 50, 255]);
             self.draw_rect(tx + 6, ty - 2, 4, 2, [255, 50, 50, 255]);
         }
+
+        // Menggambar Mochi
         self.draw_rect(
             self.player_pos.x as i32 + 2,
             self.player_pos.y as i32 + 2,
