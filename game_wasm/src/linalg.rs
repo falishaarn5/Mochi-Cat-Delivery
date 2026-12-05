@@ -63,7 +63,6 @@ impl Vec2 {
     }
 }
 
-
 /// TUGAS 6 (Bab 3.2): Deteksi pemain dalam jangkauan dan sudut pandang Trainer.
 /// Kembalikan `true` jika jarak ke pemain tidak melebihi `range` dan sudut antara arah
 /// hadap Trainer dan arah ke pemain tidak melebihi `fov_degrees / 2`.
@@ -81,7 +80,7 @@ pub fn trainer_can_see(
         return false;
     }
     if dist < 1e-6 {
-        return true
+        return true;
     }
     let d_dir = d.normalize();
     let f_dir = _trainer_dir.normalize();
@@ -122,9 +121,33 @@ mod tests {
     fn test_trainer_los() {
         let t_pos = Vec2::new(100.0, 100.0);
         let t_dir = Vec2::new(-1.0, 0.0); // Menghadap kiri
-        assert!(trainer_can_see(t_pos, t_dir, Vec2::new(60.0, 100.0), 70.0, 60.0));
-        assert!(!trainer_can_see(t_pos, t_dir, Vec2::new(140.0, 100.0), 70.0, 60.0)); // Di belakang
-        assert!(!trainer_can_see(t_pos, t_dir, Vec2::new(20.0, 100.0), 70.0, 60.0)); // Terlalu jauh
-        assert!(!trainer_can_see(t_pos, t_dir, Vec2::new(100.0, 60.0), 70.0, 60.0)); // Di luar FOV
+        assert!(trainer_can_see(
+            t_pos,
+            t_dir,
+            Vec2::new(60.0, 100.0),
+            70.0,
+            60.0
+        ));
+        assert!(!trainer_can_see(
+            t_pos,
+            t_dir,
+            Vec2::new(140.0, 100.0),
+            70.0,
+            60.0
+        )); // Di belakang
+        assert!(!trainer_can_see(
+            t_pos,
+            t_dir,
+            Vec2::new(20.0, 100.0),
+            70.0,
+            60.0
+        )); // Terlalu jauh
+        assert!(!trainer_can_see(
+            t_pos,
+            t_dir,
+            Vec2::new(100.0, 60.0),
+            70.0,
+            60.0
+        )); // Di luar FOV
     }
 }

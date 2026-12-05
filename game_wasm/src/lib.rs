@@ -52,7 +52,7 @@ impl GameEngine {
             buffer: vec![0; WIDTH * HEIGHT * 4],
             player_pos: Vec2::new(pos_x, pos_y),
             player_vel: Vec2::new(0.0, 0.0),
-            trainer_pos: Vec2::new(176.0, 96.0),
+            trainer_pos: Vec2::new(176.0, 48.0),
             trainer_dir: Vec2::new(-1.0, 0.0),
             spotted: false,
             input_mask: 0,
@@ -116,7 +116,7 @@ impl GameEngine {
             next.y = self.player_pos.y;
         }
         self.player_pos = next;
-
+        self.update_trainer();
         self.spotted = trainer_can_see(
             self.trainer_pos,
             self.trainer_dir,
@@ -126,6 +126,46 @@ impl GameEngine {
         );
         self.render();
     }
+
+    fn update_trainer(&mut self) {
+        let p1 = Vec2::new(64.0, 48.0);
+        let p2 = Vec2::new(176.0, 48.0);
+
+        let mut target = if self.trainer_dir.x < 0.0 {
+            p1
+        } else {
+            p2
+        };
+
+        let mut difference = target.sub(self.trainer_pos);
+        let distance = difference.norm();
+
+        if distance < 2.0 {
+            self.trainer_dir = if self.trainer_dir.x < 0.0 {
+                Vec2::new(1.0, 0.0)
+            } else {
+                Vec2::new(-1.0, 0.0)
+            };
+
+            target = if self.trainer_dir.x < 0.0 {
+                p1
+            } else {
+                p2
+            };
+
+            difference = target.sub(self.trainer_pos);
+        }
+
+        let direction = difference.normalize();
+
+        self.trainer_dir = direction;
+
+        let patrol_speed = 0.6;
+        self.trainer_pos = self.trainer_pos.add(
+            self.trainer_dir.scale(patrol_speed)
+        );
+    }
+
 
     fn tile_at(&self, px: f32, py: f32) -> u8 {
         let tx = (px.floor() as i32).div_euclid(16).clamp(0, 14) as usize;
