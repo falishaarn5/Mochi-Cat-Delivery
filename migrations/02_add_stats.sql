@@ -1,2 +1,0 @@
-ALTER TABLE player_saves
-ADD COLUMN corgi_spotted INTEGER NOT NULL DEFAULT 0;

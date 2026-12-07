@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS player_saves (
     user_id INTEGER PRIMARY KEY,
     pos_x REAL NOT NULL DEFAULT 32.0,
     pos_y REAL NOT NULL DEFAULT 112.0,
-    map_id TEXT NOT NULL DEFAULT 'vector_valley',
+    map_id TEXT NOT NULL DEFAULT 'vector_bridge',
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id)
 );

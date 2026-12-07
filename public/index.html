@@ -2,221 +2,58 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mochi Cat Delivery</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vector Valley - Menara Sprint 2</title>
   <style>
-    
-* {
-  box-sizing: border-box;
-  user-select: none;
-}
-
-input {
-  user-select: text;
-}
-
-:root {
-  --pink: #f5b8c8;
-  --pink-dark: #d982a0;
-  --cream: #fff8ed;
-  --mint: #c8e6d0;
-  --mint-dark: #8fbea0;
-  --blue: #b9e4f5;
-  --brown: #72545b;
-  --text: #634d55;
-}
-
-body {
-  margin: 0;
-  background: var(--cream);
-  color: var(--text);
-  font-family: monospace;
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  overflow: hidden;
-  touch-action: none;
-}
-
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  background: #f9dce4;
-  border-bottom: 3px solid var(--pink);
-  font-size: 12px;
-  color: var(--brown);
-}
-
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-#btn-save {
-  padding: 9px 13px;
-  border-radius: 10px;
-  border: 2px solid var(--pink-dark);
-  background: var(--pink);
-  color: var(--brown);
-  font-weight: bold;
-  cursor: pointer;
-  font-family: monospace;
-}
-
-#btn-save:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.screen {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 12px;
-  min-height: 0;
-  gap: 12px;
-}
-
-canvas {
-  width: 100%;
-  max-width: 720px;
-  max-height: 100%;
-  aspect-ratio: 3/2;
-  image-rendering: pixelated;
-  border: 5px solid var(--pink);
-  border-radius: 14px;
-  background: var(--mint);
-  box-shadow: 0 5px 0 #e9c5ce;
-}
-
-#hud {
-  font-size: 12px;
-  color: var(--brown);
-  text-align: center;
-  line-height: 1.6;
-  padding: 8px 14px;
-  background: #fce8ed;
-  border: 2px solid #f3c4d2;
-  border-radius: 10px;
-  max-width: 95%;
-}
-
-.controls {
-  display: none;
-  height: 34dvh;
-  padding: 12px 24px;
-  justify-content: space-between;
-  align-items: center;
-  background: #f9dce4;
-}
-
-@media (pointer: coarse) {
-  .controls {
-    display: flex;
-  }
-}
-
-.dpad {
-  display: grid;
-  grid-template-columns: repeat(3, 48px);
-  grid-template-rows: repeat(3, 48px);
-  gap: 4px;
-}
-
-.btn {
-  background: var(--mint);
-  border: 2px solid var(--mint-dark);
-  border-radius: 12px;
-  color: var(--brown);
-  font-size: 18px;
-  touch-action: none;
-}
-
-.btn:active {
-  background: var(--pink);
-}
-
-#login-box {
-  position: fixed;
-  inset: 0;
-  background: var(--cream);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  z-index: 10;
-  padding: 16px;
-}
-
-#login-box h3 {
-  color: var(--pink-dark);
-  font-size: 24px;
-  text-align: center;
-  margin-bottom: 4px;
-}
-
-#login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: center;
-  background: white;
-  padding: 24px;
-  border: 3px solid #f3c4d2;
-  border-radius: 18px;
-  box-shadow: 0 5px 0 #ead0d6;
-}
-
-#login-form input,
-#login-form button {
-  width: 240px;
-  padding: 11px;
-  border-radius: 9px;
-  border: 2px solid #ead4da;
-  font-family: monospace;
-}
-
-#login-form input {
-  background: #fffaf8;
-  color: var(--brown);
-}
-
-#login-form button {
-  background: var(--pink);
-  color: var(--brown);
-  font-weight: bold;
-  border-color: var(--pink-dark);
-  cursor: pointer;
-}
-
-#login-error {
-  color: #d45c79;
-  font-size: 12px;
-  max-width: 280px;
-  text-align: center;
-  min-height: 16px;
-}
-
-#save-msg {
-  color: #6d9e7d;
-  font-size: 12px;
-}
+    * { box-sizing: border-box; user-select: none; }
+    input { user-select: text; }
+    body { margin: 0; background: #1a1b26; color: #fff; font-family: monospace; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; background: #24283b; font-size: 12px; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    #btn-save { padding: 6px 10px; border-radius: 4px; border: none; background: #7aa2f7; color: #1a1b26; font-weight: bold; cursor: pointer; }
+    #btn-sprites { padding: 6px 10px; border: 1px solid #84e4db; border-radius: 4px; background: #24283b; color: #e6fbf8; font: inherit; cursor: pointer; }
+    #btn-sprites[aria-pressed="true"] { background: #84e4db; color: #1a1b26; }
+    #sign-hint { position: absolute; inset: auto 8px 6px; margin: 0; padding: 8px 10px; background: #1a1b26f5; border: 1px solid #e0af68; border-radius: 4px; color: #fff; font-size: 12px; pointer-events: none; }
+    .game-view { position: relative; display: flex; justify-content: center; min-height: 0; width: min(100%, 720px); }
+    #sign-title { color: #e0af68; }
+    #btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
+    .screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8px; min-height: 0; }
+    canvas { width: 100%; max-width: 720px; min-height: 0; aspect-ratio: 3/2; object-fit: contain; image-rendering: pixelated; border: 4px solid #414868; border-radius: 8px; background: #11131c; }
+    .controls { display: none; padding: 8px 24px; justify-content: center; align-items: center; background: #24283b; }
+    @media (pointer: coarse) { .controls { display: flex; } }
+    .dpad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 4px; }
+    .btn { background: #414868; border: none; border-radius: 8px; color: #fff; font-size: 18px; touch-action: none; }
+    .btn:active { background: #7aa2f7; color: #1a1b26; }
+    #login-box { position: fixed; inset: 0; background: #1a1b26; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; z-index: 10; padding: 16px; }
+    #login-form { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    #login-form input, #login-form button { width: 240px; padding: 9px; border-radius: 4px; border: none; font-family: monospace; }
+    #login-error { color: #f7768e; font-size: 12px; max-width: 280px; text-align: center; min-height: 16px; }
+    #save-msg { color: #9ece6a; font-size: 12px; }
+    #inventory { margin: 4px 0; color: #e0af68; font-size: 12px; text-align: center; }
+    #inventory:empty { display: none; }
+    #hud { margin: 6px 0; font-size: 12px; color: #a9b1d6; text-align: center; }
+    #btn-bridge, #bridge-dialog button { padding: 8px 12px; border: 0; border-radius: 4px; background: #e0af68; color: #1a1b26; font: inherit; cursor: pointer; }
+    #bridge-dialog button:disabled { opacity: .5; cursor: default; }
+    #bridge-dialog { width: min(420px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 18px; border: 2px solid #e0af68; border-radius: 8px; background: #24283b; color: #fff; }
+    #bridge-dialog::backdrop { background: #11131ccc; }
+    #bridge-dialog h2 { margin-top: 0; }
+    .basis-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .basis-fields label { display: grid; gap: 4px; min-width: 0; }
+    .basis-fields input, .basis-fields select { width: 100%; padding: 8px; font-size: 16px; }
+    #basis-feedback { min-height: 2.6em; color: #e0af68; }
+    #basis-preview { margin: 12px 0; }
+    #basis-plot { display: block; width: 100%; height: clamp(110px, 23dvh, 196px); background: #171925; }
+    #basis-preview figcaption { margin-top: 5px; line-height: 1.5; }
+    #bridge-dialog .cancel { background: #414868; color: #fff; }
   </style>
 </head>
 <body>
   <div id="login-box">
-    <h3> 🐱 Mochi Cat Delivery 🐱</h3>
+    <h3>Vector Valley · Menara Sprint 2</h3>
     <form id="login-form">
       <input id="uname" placeholder="Nama pengguna / NIM" autocomplete="username" required />
       <input id="upass" type="password" placeholder="Kata sandi akun uji" autocomplete="current-password" required />
-      <button id="btn-go" type="submit" style="background:#f28bb5;color:#634d55;font-weight:bold;cursor:pointer;">Login dan Muat Progres</button>
+      <button id="btn-go" type="submit" style="background:#7aa2f7;color:#1a1b26;font-weight:bold;cursor:pointer;">Login dan Muat Progres</button>
     </form>
     <p id="login-error"></p>
   </div>
@@ -224,13 +61,19 @@ canvas {
   <div class="topbar">
     <span id="status">Belum login</span>
     <div class="topbar-right">
+      <button id="btn-sprites" type="button" aria-pressed="false" hidden>Sprites: Off</button>
       <span id="save-msg"></span>
       <button id="btn-save" disabled>💾 Simpan ke SQLite</button>
     </div>
   </div>
   <div class="screen">
-    <canvas id="gba" width="240" height="160"></canvas>
-    <p id="hud">🐾 Login untuk mulai bermain!</p>
+    <div class="game-view">
+      <canvas id="gba" width="240" height="160"></canvas>
+      <p id="sign-hint" aria-live="polite" hidden><strong id="sign-title">JTK POLBAN 2026 - MR</strong><br><span id="sign-message"></span></p>
+    </div>
+    <p id="hud">Login untuk mulai bermain.</p>
+    <p id="inventory" aria-live="polite"></p>
+    <button id="btn-bridge" type="button" hidden>Periksa jembatan</button>
   </div>
   <div class="controls">
     <div class="dpad">
@@ -240,7 +83,33 @@ canvas {
     </div>
   </div>
 
+  <dialog id="bridge-dialog" aria-labelledby="bridge-title">
+    <h2 id="bridge-title">Jembatan vektor</h2>
+    <p>Pilih dua vektor inventori sebagai kolom basis B. Cari c₁ dan c₂ sehingga Bc = (4, 2).</p>
+    <form id="bridge-form">
+      <div class="basis-fields">
+        <label>Kolom pertama<select id="basis-first" required></select></label>
+        <label>Kolom kedua<select id="basis-second" required></select></label>
+      </div>
+      <p id="basis-feedback" aria-live="polite"></p>
+      <div class="basis-fields">
+        <label>c₁<input id="basis-c1" type="number" step="any" required /></label>
+        <label>c₂<input id="basis-c2" type="number" step="any" required /></label>
+      </div>
+      <figure id="basis-preview">
+        <svg id="basis-plot" role="img" aria-label="Lintasan vektor dari titik asal" aria-describedby="preview-caption" viewBox="0 0 340 196"></svg>
+        <figcaption id="preview-caption"><span style="color:#7dcfff">Biru · c₁b₁</span> · <span style="color:#9ece6a">Hijau · c₂b₂</span> · <span style="color:#ffcf70">Bendera · (4, 2)</span><br><span id="preview-readout" aria-live="polite"></span></figcaption>
+      </figure>
+      <p>
+        <button id="btn-bridge-solve" type="submit" disabled>Buka jembatan</button>
+        <button id="btn-bridge-cancel" type="button" class="cancel">Kembali</button>
+      </p>
+    </form>
+  </dialog>
+
   <script type="module">
+    import { drawVectorPreview } from './vector-preview.js';
+
     const loginForm = document.getElementById('login-form');
     const loginBox = document.getElementById('login-box');
     const loginErr = document.getElementById('login-error');
@@ -248,17 +117,50 @@ canvas {
     const hudEl = document.getElementById('hud');
     const saveMsgEl = document.getElementById('save-msg');
     const loginBtn = document.getElementById('btn-go');
+    const spriteBtn = document.getElementById('btn-sprites');
+    const signHint = document.getElementById('sign-hint');
+    const signMessage = document.getElementById('sign-message');
     const saveBtn = document.getElementById('btn-save');
     const unameInput = document.getElementById('uname');
     const upassInput = document.getElementById('upass');
+    const inventoryEl = document.getElementById('inventory');
+    const bridgeBtn = document.getElementById('btn-bridge');
+    const bridgeDialog = document.getElementById('bridge-dialog');
+    const bridgeForm = document.getElementById('bridge-form');
+    const basisFirst = document.getElementById('basis-first');
+    const basisSecond = document.getElementById('basis-second');
+    const basisC1 = document.getElementById('basis-c1');
+    const basisC2 = document.getElementById('basis-c2');
+    const basisFeedback = document.getElementById('basis-feedback');
+    const solveBtn = document.getElementById('btn-bridge-solve');
 
     let engine = null;
+    const spritePreference = 'vector-valley-sprint02-sprites';
+    let spritesEnabled = false;
+    try {
+      spritesEnabled = localStorage.getItem(spritePreference) === 'on';
+    } catch {
+      // The toggle still works if browser storage is unavailable.
+    }
+    function applySpritePreference() {
+      engine.set_sprites_enabled(spritesEnabled);
+      spriteBtn.textContent = spritesEnabled ? 'Sprites: On' : 'Sprites: Off';
+      spriteBtn.setAttribute('aria-pressed', String(spritesEnabled));
+    }
+    spriteBtn.addEventListener('click', () => {
+      if (!engine) return;
+      spritesEnabled = !spritesEnabled;
+      applySpritePreference();
+      try {
+        localStorage.setItem(spritePreference, spritesEnabled ? 'on' : 'off');
+      } catch {
+        // Keep the selected mode for this page.
+      }
+    });
     let animId = null;
     let mask = 0;
-
-    let corgiSpotted = 0;
-    let previousSpotted = false;
-
+    let inventoryMask = -1;
+    let inventory = [];
     const keys = {
       ArrowUp: 1, KeyW: 1,
       ArrowDown: 2, KeyS: 2,
@@ -267,7 +169,7 @@ canvas {
     };
 
     window.addEventListener('keydown', (e) => {
-      if (!engine) return;
+      if (!engine || bridgeDialog.open) return;
       if (keys[e.code]) {
         e.preventDefault();
         mask |= keys[e.code];
@@ -294,6 +196,75 @@ canvas {
       btn.addEventListener('pointerleave', release);
     });
 
+    function refreshInventory() {
+      const currentMask = engine.inventory_mask();
+      if (currentMask === inventoryMask) return;
+      inventoryMask = currentMask;
+      inventory = JSON.parse(engine.inventory_json());
+      const items = inventory.map(({ label, x, y }) => `${label} (${x}, ${y})`);
+      inventoryEl.textContent = items.length ? `Inventori: ${items.join(' · ')}` : 'Inventori vektor kosong';
+    }
+
+    const plot = document.getElementById('basis-plot');
+    const readout = document.getElementById('preview-readout');
+    function refreshPreview() {
+      const a = inventory.find(item => String(item.id) === basisFirst.value);
+      const b = inventory.find(item => String(item.id) === basisSecond.value);
+      // A and B share the marked line in this level's inventory.
+      const dependent = a && b && (a.id === b.id || [a.label, b.label].every(label => label === 'A' || label === 'B'));
+      drawVectorPreview(plot, readout, a, b, basisC1.valueAsNumber, basisC2.valueAsNumber, dependent);
+      return dependent;
+    }
+    basisC1.addEventListener('input', refreshPreview);
+    basisC2.addEventListener('input', refreshPreview);
+
+    function checkBasis() {
+      const dependent = refreshPreview();
+      solveBtn.disabled = true;
+      if (inventory.length < 2) {
+        basisFeedback.textContent = 'Pungut minimal dua item kuning di peta.';
+        return;
+      }
+      if (basisFirst.value === '' || basisSecond.value === '') {
+        basisFeedback.textContent = 'Pilih dua vektor untuk diperiksa.';
+        return;
+      }
+      if (dependent || !engine.basis_is_valid(Number(basisFirst.value), Number(basisSecond.value))) {
+        basisFeedback.textContent = 'Vektor dependen. Pasangan ini tidak membentang ℝ².';
+        return;
+      }
+      basisFeedback.textContent = 'Basis valid. Masukkan koordinat target dalam urutan kolom di atas.';
+      solveBtn.disabled = false;
+    }
+
+    bridgeBtn.addEventListener('click', () => {
+      if (!engine?.near_bridge() || engine.bridge_open()) return;
+      mask = 0;
+      for (const select of [basisFirst, basisSecond]) {
+        select.replaceChildren(new Option('Pilih vektor', ''));
+        for (const item of inventory) {
+          select.add(new Option(`${item.label} (${item.x}, ${item.y})`, item.id));
+        }
+      }
+      bridgeForm.reset();
+      checkBasis();
+      bridgeDialog.showModal();
+    });
+    basisFirst.addEventListener('change', checkBasis);
+    basisSecond.addEventListener('change', checkBasis);
+    document.getElementById('btn-bridge-cancel').addEventListener('click', () => bridgeDialog.close());
+    bridgeForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (solveBtn.disabled) return;
+      const c1 = basisC1.valueAsNumber;
+      const c2 = basisC2.valueAsNumber;
+      if (engine.try_open_bridge(Number(basisFirst.value), Number(basisSecond.value), c1, c2)) {
+        bridgeDialog.close();
+        return;
+      }
+      basisFeedback.textContent = 'Koordinat belum tepat. Hitung kembali c₁b₁ + c₂b₂ untuk target (4, 2).';
+    });
+
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (loginBtn.disabled) return;
@@ -317,51 +288,65 @@ canvas {
 
         let wasmMod;
         try {
-          wasmMod = await import('./pkg/game_wasm.js');
+          wasmMod = await import('./pkg/game_wasm.js?v=sprint02-starter');
         } catch (impErr) {
           loginErr.textContent = 'WASM belum dikompilasi. Jalankan: cd game_wasm && wasm-pack build --target web --out-dir ../public/pkg';
           console.error(impErr);
           return;
         }
 
-        const wasm = await wasmMod.default();
-        engine = new wasmMod.GameEngine(data.pos_x, data.pos_y);
+        const wasm = await wasmMod.default({
+          module_or_path: new URL('./pkg/game_wasm_bg.wasm?v=sprint02-starter', import.meta.url),
+        });
+        engine = new wasmMod.GameEngine(data.pos_x, data.pos_y, data.bridge_open);
+        if (typeof engine.set_sprites_enabled !== 'function' || typeof engine.near_signpost !== 'function') {
+          engine.free();
+          engine = null;
+          loginErr.textContent = 'Paket WASM lama terdeteksi. Build ulang WASM dari paket Sprint 2, lalu muat ulang halaman.';
+          return;
+        }
+        engine.load_inventory(Uint8Array.from(data.vector_ids));
+        inventoryMask = -1;
+        refreshInventory();
         const userId = data.user_id;
-        corgiSpotted = data.corgi_spotted ?? 0;
-        previousSpotted = false;
         upassInput.value = '';
         saveMsgEl.textContent = '';
 
         loginBox.style.display = 'none';
         saveBtn.disabled = false;
+        applySpritePreference();
+        spriteBtn.hidden = false;
         statusEl.textContent = `ID pengguna: ${userId}`;
 
         const ctx = document.getElementById('gba').getContext('2d');
 
         function loop() {
           try {
-            engine.set_input(mask);
-            engine.update();
+            if (!bridgeDialog.open) {
+              engine.set_input(mask);
+              engine.update();
+            }
+            refreshInventory();
+            bridgeBtn.hidden = engine.bridge_open() || !engine.near_bridge();
+            const showSign = engine.near_signpost();
+            if (showSign) {
+              const hint = engine.bridge_open()
+                ? 'Jembatan terbuka. Seberangi sungai dan simpan progres.'
+                : 'Kumpulkan vektor, lalu pilih dua vektor bebas linear untuk membuka jembatan.';
+              if (signMessage.textContent !== hint) signMessage.textContent = hint;
+            }
+            signHint.hidden = !showSign;
             const px = new Uint8ClampedArray(wasm.memory.buffer, engine.get_buffer_ptr(), 240 * 160 * 4);
             ctx.putImageData(new ImageData(px, 240, 160), 0, 0);
             const posText = `(${engine.get_pos_x().toFixed(1)}, ${engine.get_pos_y().toFixed(1)})`;
-            statusEl.textContent = `ID pengguna: ${userId} | Posisi: ${posText}`;
-            const spotted = engine.is_spotted();
-
-            if (spotted && !previousSpotted) {
-              corgiSpotted++;
-            }
-
-            previousSpotted = spotted;
-
-            hudEl.style.color = spotted ? '#f7768e' : '#a9b1d6';
-            hudEl.textContent = spotted
-              ? `🐶 Meow! Ketahuan Corgi! | Total tertangkap: ${corgiSpotted}`
-              : `🐾 Total tertangkap Corgi: ${corgiSpotted} | WASD untuk bergerak`;
+            statusEl.textContent = `Lantai 2 · Jembatan Vektor | Posisi: ${posText}`;
+            hudEl.textContent = engine.bridge_open()
+              ? 'Jembatan terbuka. Seberangi sungai dan simpan progres di seberang.'
+              : 'Pungut item vektor kuning dan pecahkan puzzle jembatan.';
             animId = requestAnimationFrame(loop);
           } catch (err) {
             hudEl.style.color = '#f7768e';
-            hudEl.textContent = 'Eksekusi WASM terhenti. Periksa konsol peramban dan jalankan cargo test untuk memeriksa fungsi todo!() di game_wasm/src/linalg.rs.';
+            hudEl.textContent = 'Eksekusi WASM terhenti. Periksa konsol peramban dan jalankan cargo test di game_wasm.';
             console.error(err);
             if (animId) cancelAnimationFrame(animId);
           }
@@ -387,13 +372,20 @@ canvas {
           body: JSON.stringify({
             pos_x: engine.get_pos_x(),
             pos_y: engine.get_pos_y(),
-            corgi_spotted: corgiSpotted,
+            bridge_open: engine.bridge_open(),
+            map_id: engine.map_id(),
+            vector_ids: inventory.map(({ id }) => id),
           }),
         });
         if (resp.status === 401) {
           cancelAnimationFrame(animId);
           engine = null;
           mask = 0;
+          bridgeDialog.close();
+          bridgeBtn.hidden = true;
+          spriteBtn.hidden = true;
+          signHint.hidden = true;
+          inventoryEl.textContent = '';
           loginBox.style.display = '';
           statusEl.textContent = 'Belum login';
           saveMsgEl.textContent = '';

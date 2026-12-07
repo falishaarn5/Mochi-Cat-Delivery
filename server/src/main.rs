@@ -22,6 +22,13 @@ use std::{
 use tokio::sync::Semaphore;
 use tower_http::services::ServeDir;
 
+#[path = "../../game_wasm/src/tower.rs"]
+mod tower;
+#[path = "../../game_wasm/src/vector_items.rs"]
+mod vector_items;
+use tower::{MAP_COLUMNS, MAP_ID, MAP_ROWS};
+use vector_items::VECTOR_ITEMS;
+
 const SESSION_COOKIE: &str = "vector_valley_session";
 const SESSION_TTL: Duration = Duration::from_secs(8 * 60 * 60);
 
@@ -49,7 +56,9 @@ struct AuthRes {
     user_id: i64,
     pos_x: f32,
     pos_y: f32,
-    corgi_spotted: i64,
+    map_id: String,
+    bridge_open: bool,
+    vector_ids: Vec<u8>,
 }
 
 #[derive(Serialize)]
@@ -61,9 +70,11 @@ struct ErrRes {
 struct SaveReq {
     pos_x: f32,
     pos_y: f32,
-
+    map_id: Option<String>,
     #[serde(default)]
-    corgi_spotted: i64,
+    bridge_open: bool,
+    #[serde(default)]
+    vector_ids: Vec<u8>,
 }
 
 fn api_error(status: StatusCode, message: &str) -> ApiError {
@@ -123,30 +134,6 @@ fn migrate_passwords(conn: &mut Connection) -> Result<(), Box<dyn std::error::Er
     Ok(())
 }
 
-fn migrate_stats(conn: &Connection) -> rusqlite::Result<()> {
-    let column_exists: bool = conn.query_row(
-        "SELECT EXISTS(
-            SELECT 1
-            FROM pragma_table_info('player_saves')
-            WHERE name = 'corgi_spotted'
-        )",
-        [],
-        |row| row.get(0),
-    )?;
-
-    if !column_exists {
-        let migration_sql =
-            include_str!("../../migrations/02_add_stats.sql");
-
-        conn.execute_batch(migration_sql)?;
-        println!("Migrasi corgi_spotted berhasil dijalankan.");
-    } else {
-        println!("Kolom corgi_spotted sudah tersedia.");
-    }
-
-    Ok(())
-}
-
 fn resolve_paths() -> (PathBuf, PathBuf) {
     if Path::new("../public").is_dir() {
         (PathBuf::from("game.db"), PathBuf::from("../public"))
@@ -156,14 +143,42 @@ fn resolve_paths() -> (PathBuf, PathBuf) {
     }
 }
 
+fn migrate_schema(conn: &mut Connection) -> rusqlite::Result<()> {
+    conn.pragma_update(None, "foreign_keys", true)?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    tx.execute_batch(
+        "CREATE TABLE IF NOT EXISTS schema_migrations (
+            name TEXT PRIMARY KEY,
+            applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );",
+    )?;
+    for (name, sql) in [
+        ("01_init.sql", include_str!("../../migrations/01_init.sql")),
+        (
+            "02b_player_vectors.sql",
+            include_str!("../../migrations/02b_player_vectors.sql"),
+        ),
+    ] {
+        let applied = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE name = ?1)",
+            [name],
+            |row| row.get::<_, bool>(0),
+        )?;
+        if !applied {
+            tx.execute_batch(sql)?;
+            tx.execute("INSERT INTO schema_migrations (name) VALUES (?1)", [name])?;
+        }
+    }
+    tx.commit()
+}
+
 #[tokio::main]
 async fn main() {
     let (db_path, public_dir) = resolve_paths();
     let mut conn = Connection::open(&db_path).expect("Gagal membuka game.db");
-    let init_sql = include_str!("../../migrations/01_init.sql");
-    conn.execute_batch(init_sql).expect("Gagal menjalankan migrasi SQLite");
-    migrate_stats(&conn).expect("Gagal menjalankan migrasi statistik Corgi");
+    migrate_schema(&mut conn).expect("Gagal menjalankan migrasi SQLite");
     migrate_passwords(&mut conn).expect("Gagal menjalankan migrasi kata sandi");
+
     let state = Arc::new(AppState {
         db: Mutex::new(conn),
         sessions: Mutex::new(HashMap::new()),
@@ -175,10 +190,18 @@ async fn main() {
         .nest_service("/", ServeDir::new(&public_dir))
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    let port = std::env::var("VECTOR_VALLEY_PORT").map_or(3000, |value| {
+        value
+            .parse::<u16>()
+            .expect("VECTOR_VALLEY_PORT harus berupa nomor port")
+    });
+    let listener = tokio::net::TcpListener::bind(("0.0.0.0", port))
+        .await
+        .unwrap();
+    let port = listener.local_addr().unwrap().port();
     println!("Database SQLite: {}", db_path.display());
     println!("Folder statis: {}", public_dir.display());
-    println!("Server berjalan di http://localhost:3000");
+    println!("Server berjalan di http://localhost:{port}");
     axum::serve(listener, app).await.unwrap();
 }
 
@@ -239,26 +262,28 @@ fn authenticate(db: &Mutex<Connection>, req: AuthReq) -> Result<AuthRes, ApiErro
         [user_id],
     )
     .map_err(internal_error)?;
-    let (pos_x, pos_y, corgi_spotted) = conn
+    let (pos_x, pos_y, bridge_open, map_id) = conn
         .query_row(
-            "SELECT pos_x, pos_y, corgi_spotted
-            FROM player_saves
-            WHERE user_id = ?1",
+            "SELECT pos_x, pos_y, bridge_open, map_id FROM player_saves WHERE user_id = ?1",
             [user_id],
-            |row| {
-                Ok((
-                    row.get(0)?,
-                    row.get(1)?,
-                    row.get(2)?,
-                ))
-            },
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
         )
+        .map_err(internal_error)?;
+    let mut stmt = conn
+        .prepare("SELECT item_id FROM player_vectors WHERE user_id = ?1 ORDER BY item_id")
+        .map_err(internal_error)?;
+    let vector_ids = stmt
+        .query_map([user_id], |row| row.get(0))
+        .map_err(internal_error)?
+        .collect::<rusqlite::Result<Vec<u8>>>()
         .map_err(internal_error)?;
     Ok(AuthRes {
         user_id,
         pos_x,
         pos_y,
-        corgi_spotted,
+        map_id,
+        bridge_open,
+        vector_ids,
     })
 }
 
@@ -336,26 +361,46 @@ async fn save_progress(
                 )
             })?
     };
-    let conn = lock(&state.db)?;
-    let affected = conn.execute(
-        "UPDATE player_saves
-        SET pos_x = ?1,
-            pos_y = ?2,
-            corgi_spotted = ?3,
-            updated_at = CURRENT_TIMESTAMP
-        WHERE user_id = ?4",
-        params![
-            req.pos_x,
-            req.pos_y,
-            req.corgi_spotted,
-            user_id
-        ],
-    ).map_err(internal_error)?;
+    let mut conn = lock(&state.db)?;
+    let tx = conn.transaction().map_err(internal_error)?;
+    let valid_position = (0.0..(MAP_COLUMNS * 16) as f32).contains(&req.pos_x)
+        && (0.0..(MAP_ROWS * 16) as f32).contains(&req.pos_y);
+    if !valid_position || req.map_id.as_deref().is_some_and(|id| id != MAP_ID) {
+        return Err(api_error(
+            StatusCode::BAD_REQUEST,
+            "Lantai atau posisi tidak valid.",
+        ));
+    }
+    let affected = tx
+        .execute(
+            "UPDATE player_saves
+         SET pos_x = ?1, pos_y = ?2, bridge_open = MAX(bridge_open, ?3),
+             updated_at = CURRENT_TIMESTAMP
+         WHERE user_id = ?4",
+            params![req.pos_x, req.pos_y, req.bridge_open, user_id],
+        )
+        .map_err(internal_error)?;
     if affected == 0 {
         return Err(api_error(
             StatusCode::NOT_FOUND,
             "Progres tersimpan untuk akun ini tidak ditemukan.",
         ));
     }
+    for id in req.vector_ids {
+        let Some(&(label, x, y)) = VECTOR_ITEMS.get(usize::from(id)) else {
+            return Err(api_error(
+                StatusCode::BAD_REQUEST,
+                "ID item vektor tidak dikenal.",
+            ));
+        };
+        tx.execute(
+            "INSERT INTO player_vectors (user_id, item_id, label, x, y)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT (user_id, item_id) DO NOTHING",
+            params![user_id, id, label, x, y],
+        )
+        .map_err(internal_error)?;
+    }
+    tx.commit().map_err(internal_error)?;
     Ok("OK")
 }
