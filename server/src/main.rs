@@ -58,6 +58,7 @@ struct AuthRes {
     pos_y: f32,
     map_id: String,
     bridge_open: bool,
+    corgi_spotted: bool,
     vector_ids: Vec<u8>,
 }
 
@@ -73,6 +74,8 @@ struct SaveReq {
     map_id: Option<String>,
     #[serde(default)]
     bridge_open: bool,
+    #[serde(default)]
+    corgi_spotted: bool,
     #[serde(default)]
     vector_ids: Vec<u8>,
 }
@@ -158,15 +161,39 @@ fn migrate_schema(conn: &mut Connection) -> rusqlite::Result<()> {
             "02b_player_vectors.sql",
             include_str!("../../migrations/02b_player_vectors.sql"),
         ),
+        (
+            "02_add_stats.sql",
+            include_str!("../../migrations/02_add_stats.sql"),
+        ),
     ] {
         let applied = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE name = ?1)",
             [name],
             |row| row.get::<_, bool>(0),
-        )?;
+        )?; 
         if !applied {
-            tx.execute_batch(sql)?;
-            tx.execute("INSERT INTO schema_migrations (name) VALUES (?1)", [name])?;
+            if name == "02_add_stats.sql" {
+                let column_exists = tx.query_row(
+                    "SELECT EXISTS(
+                        SELECT 1
+                        FROM pragma_table_info('player_saves')
+                        WHERE name = 'corgi_spotted'
+                    )",
+                    [],
+                    |row| row.get::<_, bool>(0),
+                )?;
+
+                if !column_exists {
+                    tx.execute_batch(sql)?;
+                }
+            } else {
+                tx.execute_batch(sql)?;
+            }
+
+            tx.execute(
+                "INSERT INTO schema_migrations (name) VALUES (?1)",
+                [name],
+            )?;
         }
     }
     tx.commit()
@@ -262,11 +289,11 @@ fn authenticate(db: &Mutex<Connection>, req: AuthReq) -> Result<AuthRes, ApiErro
         [user_id],
     )
     .map_err(internal_error)?;
-    let (pos_x, pos_y, bridge_open, map_id) = conn
+    let (pos_x, pos_y, bridge_open, map_id, corgi_spotted) = conn
         .query_row(
-            "SELECT pos_x, pos_y, bridge_open, map_id FROM player_saves WHERE user_id = ?1",
+            "SELECT pos_x, pos_y, bridge_open, map_id, corgi_spotted FROM player_saves WHERE user_id = ?1",
             [user_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
         )
         .map_err(internal_error)?;
     let mut stmt = conn
@@ -283,6 +310,7 @@ fn authenticate(db: &Mutex<Connection>, req: AuthReq) -> Result<AuthRes, ApiErro
         pos_y,
         map_id,
         bridge_open,
+        corgi_spotted,
         vector_ids,
     })
 }
