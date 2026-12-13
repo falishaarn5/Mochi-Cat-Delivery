@@ -1,419 +1,395 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vector Valley - Menara Sprint 2</title>
-  <style>
-    * { box-sizing: border-box; user-select: none; }
-    input { user-select: text; }
-    body { margin: 0; background: #1a1b26; color: #fff; font-family: monospace; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; background: #24283b; font-size: 12px; }
-    .topbar-right { display: flex; align-items: center; gap: 8px; }
-    #btn-save { padding: 6px 10px; border-radius: 4px; border: none; background: #7aa2f7; color: #1a1b26; font-weight: bold; cursor: pointer; }
-    #btn-sprites { padding: 6px 10px; border: 1px solid #84e4db; border-radius: 4px; background: #24283b; color: #e6fbf8; font: inherit; cursor: pointer; }
-    #btn-sprites[aria-pressed="true"] { background: #84e4db; color: #1a1b26; }
-    #sign-hint { position: absolute; inset: auto 8px 6px; margin: 0; padding: 8px 10px; background: #1a1b26f5; border: 1px solid #e0af68; border-radius: 4px; color: #fff; font-size: 12px; pointer-events: none; }
-    .game-view { position: relative; display: flex; justify-content: center; min-height: 0; width: min(100%, 720px); }
-    #sign-title { color: #e0af68; }
-    #btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
-    .screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8px; min-height: 0; }
-    canvas { width: 100%; max-width: 720px; min-height: 0; aspect-ratio: 3/2; object-fit: contain; image-rendering: pixelated; border: 4px solid #414868; border-radius: 8px; background: #11131c; }
-    .controls { display: none; padding: 8px 24px; justify-content: center; align-items: center; background: #24283b; }
-    @media (pointer: coarse) { .controls { display: flex; } }
-    .dpad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 4px; }
-    .btn { background: #414868; border: none; border-radius: 8px; color: #fff; font-size: 18px; touch-action: none; }
-    .btn:active { background: #7aa2f7; color: #1a1b26; }
-    #login-box { position: fixed; inset: 0; background: #1a1b26; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; z-index: 10; padding: 16px; }
-    #login-form { display: flex; flex-direction: column; gap: 10px; align-items: center; }
-    #login-form input, #login-form button { width: 240px; padding: 9px; border-radius: 4px; border: none; font-family: monospace; }
-    #login-error { color: #f7768e; font-size: 12px; max-width: 280px; text-align: center; min-height: 16px; }
-    #save-msg { color: #9ece6a; font-size: 12px; }
-    #inventory { margin: 4px 0; color: #e0af68; font-size: 12px; text-align: center; }
-    #inventory:empty { display: none; }
-    #hud { margin: 6px 0; font-size: 12px; color: #a9b1d6; text-align: center; }
-    #btn-bridge, #bridge-dialog button { padding: 8px 12px; border: 0; border-radius: 4px; background: #e0af68; color: #1a1b26; font: inherit; cursor: pointer; }
-    #bridge-dialog button:disabled { opacity: .5; cursor: default; }
-    #bridge-dialog { width: min(420px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 18px; border: 2px solid #e0af68; border-radius: 8px; background: #24283b; color: #fff; }
-    #bridge-dialog::backdrop { background: #11131ccc; }
-    #bridge-dialog h2 { margin-top: 0; }
-    .basis-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .basis-fields label { display: grid; gap: 4px; min-width: 0; }
-    .basis-fields input, .basis-fields select { width: 100%; padding: 8px; font-size: 16px; }
-    #basis-feedback { min-height: 2.6em; color: #e0af68; }
-    #basis-preview { margin: 12px 0; }
-    #basis-plot { display: block; width: 100%; height: clamp(110px, 23dvh, 196px); background: #171925; }
-    #basis-preview figcaption { margin-top: 5px; line-height: 1.5; }
-    #bridge-dialog .cancel { background: #414868; color: #fff; }
-  </style>
-</head>
-<body>
-  <div id="login-box">
-    <h3>Vector Valley · Menara Sprint 2</h3>
-    <form id="login-form">
-      <input id="uname" placeholder="Nama pengguna / NIM" autocomplete="username" required />
-      <input id="upass" type="password" placeholder="Kata sandi akun uji" autocomplete="current-password" required />
-      <button id="btn-go" type="submit" style="background:#7aa2f7;color:#1a1b26;font-weight:bold;cursor:pointer;">Login dan Muat Progres</button>
-    </form>
-    <p id="login-error"></p>
-  </div>
-
-  <div class="topbar">
-    <span id="status">Belum login</span>
-    <div class="topbar-right">
-      <button id="btn-sprites" type="button" aria-pressed="false" hidden>Sprites: Off</button>
-      <span id="save-msg"></span>
-      <button id="btn-save" disabled>💾 Simpan ke SQLite</button>
-    </div>
-  </div>
-  <div class="screen">
-    <div class="game-view">
-      <canvas id="gba" width="240" height="160"></canvas>
-      <p id="sign-hint" aria-live="polite" hidden><strong id="sign-title">JTK POLBAN 2026 - MR</strong><br><span id="sign-message"></span></p>
-    </div>
-    <p id="hud">Login untuk mulai bermain.</p>
-    <p id="inventory" aria-live="polite"></p>
-    <button id="btn-bridge" type="button" hidden>Periksa jembatan</button>
-  </div>
-  <div class="controls">
-    <div class="dpad">
-      <div></div><button class="btn" data-bit="1" type="button">▲</button><div></div>
-      <button class="btn" data-bit="4" type="button">◀</button><div></div><button class="btn" data-bit="8" type="button">▶</button>
-      <div></div><button class="btn" data-bit="2" type="button">▼</button><div></div>
-    </div>
-  </div>
-
-  <dialog id="bridge-dialog" aria-labelledby="bridge-title">
-    <h2 id="bridge-title">Jembatan vektor</h2>
-    <p>Pilih dua vektor inventori sebagai kolom basis B. Cari c₁ dan c₂ sehingga Bc = (4, 2).</p>
-    <form id="bridge-form">
-      <div class="basis-fields">
-        <label>Kolom pertama<select id="basis-first" required></select></label>
-        <label>Kolom kedua<select id="basis-second" required></select></label>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vector Valley - Sprint 03</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui,sans-serif;background:#151a28;color:#f5f1e5}
+body{max-width:850px;margin:auto;padding:1.25rem}h1,h2,p{margin:.35rem 0 .75rem}h1{font-size:clamp(1.8rem,5vw,3rem)}
+section,form{background:#252d40;border:1px solid #454f65;border-radius:.7rem;padding:1rem;margin:1rem 0}
+button,input,select{font:inherit;padding:.55rem .72rem;border:1px solid #8793a9;border-radius:.4rem;background:#1a2232;color:inherit}
+button{cursor:pointer}button:hover:enabled,button:focus-visible{border-color:#f4d081}button:disabled{opacity:.5;cursor:default}
+button.primary{background:#f4d081;color:#171d2b;border-color:#f4d081;font-weight:bold}
+label{display:inline-grid;gap:.25rem;margin:.25rem .4rem .25rem 0}.row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.game-viewport{display:block;width:100%;aspect-ratio:3/2;border-radius:.35rem}
+#field{image-rendering:pixelated;background:#344b3d;outline-offset:4px}
+.map-controls{justify-content:space-between;margin-top:.65rem}.dpad{display:grid;grid-template-columns:repeat(3,minmax(38px,1fr));gap:.25rem;touch-action:none}.dpad button{padding:.35rem}.dpad button:first-child{grid-column:2}.dpad button:nth-child(2){grid-column:1}
+#interaction{min-width:10rem}.debug{font:12px/1.5 ui-monospace,monospace;color:#c7cde0;margin:.7rem 0}.debug output{display:block;overflow-wrap:anywhere}
+#battle .encounter{background:linear-gradient(#355268 0 32%,#67876b 32% 63%,#3e604e 63%);border:1px solid #7a9b86;border-radius:.5rem;padding:1rem}.encounter>div{align-self:end;background:#192234ed;padding:.65rem;border-radius:.4rem}.encounter>div+div{align-self:start}.encounter img{width:clamp(48px,11vw,96px);height:auto;display:block;margin:0 auto .4rem;filter:drop-shadow(0 4px #263437)}
+@media(max-width:480px){body{padding:.6rem}section{padding:.65rem}#battle .encounter{padding:.5rem;gap:.5rem;font-size:.8rem}}
+img{image-rendering:pixelated;width:48px;height:48px}.encounter{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:0}.encounter meter{width:100%}
+#message{color:#f4d081;min-height:1.5em}.prob{font-variant-numeric:tabular-nums}small{color:#c7cde0}ol{padding-left:1.5rem}.history{max-height:13rem;overflow:auto}
+[hidden]{display:none!important}*{box-sizing:border-box}
+body:has(#login-view:not([hidden])){min-height:100dvh;display:grid;place-items:center;background:#111925}
+#login-view{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(100%,740px);border:1px solid #435268;border-radius:1rem;overflow:hidden;background:#212a3c;box-shadow:0 14px 45px #0a101a88}
+.login-scene{display:flex;flex-direction:column;justify-content:flex-end;padding:1.5rem;min-height:20rem;background:#1a322e url('sprites/adventurer.png') no-repeat center 34% / 96px;image-rendering:pixelated}
+.login-scene h1{line-height:1.08;margin:.4rem 0}.login-scene small{color:#c9e3d4}
+#login{display:grid;align-content:center;gap:.8rem;padding:clamp(1rem,4vw,2rem);margin:0;border:0;border-radius:0;background:transparent;min-width:0}
+#login h2{margin:0}#login label{display:grid;margin:0;min-width:0}#login input{width:100%;min-width:0}#login button{width:100%}#login-message{margin:0;color:#ffd787;font-size:.875rem}#login-message:empty,#message:empty{display:none}
+#sign-dialog{width:min(92%,34rem);max-height:85dvh;overflow:auto;padding:1.2rem;border:2px solid #e8be7c;border-radius:.55rem;background:#263448;color:#fff7e5}#sign-dialog::backdrop{background:#0c131bc4}#sign-dialog h2{color:#ffd787}#sign-dialog form{background:none;border:0;padding:0;margin:0}#sign-dialog button{margin-top:.4rem}
+@media(max-width:620px){#login-view{grid-template-columns:1fr}.login-scene{min-height:9rem;padding:1rem;background-position:right 1rem center;background-size:64px}.login-scene h1{font-size:1.65rem;padding-right:66px}}
+#challenge{margin:.8rem 0;padding:.75rem;border:1px solid #54667c;border-radius:.4rem}
+#challenge h3,#turn-summary h3{margin:0 0 .35rem}#challenge table{border-collapse:collapse;font-size:.9rem;margin:.45rem 0}#challenge th,#challenge td{padding:.25rem .45rem;text-align:right;border-bottom:1px solid #536174}#challenge th:first-child{text-align:left}#prediction{width:7rem}
+.hp-track{height:.65rem;margin-top:.35rem;overflow:hidden;border-radius:1rem;background:#0e1723}.hp-fill{height:100%;background:#8cd3a1;transform-origin:left}
+#turn-summary{padding:.7rem .8rem;border-left:3px solid #e8be7c;background:#1c2536;margin:.75rem 0}#turn-summary p{margin:.2rem 0}
+@media(max-width:480px){#challenge{padding:.55rem}#challenge th,#challenge td{padding:.24rem .32rem}.encounter>div{min-width:0}}
+</style>
+<div id="login-view">
+  <div class="login-scene"><small>Vector Valley · Sprint 03 · Bab 5</small><h1>Pelataran Menara</h1></div>
+  <form id="login" aria-labelledby="login-title">
+    <h2 id="login-title">Login</h2>
+    <label>Nama pengguna<input name="username" autocomplete="username" required></label>
+    <label>Kata sandi akun uji<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary">Login dan Muat Progres</button>
+    <p id="login-message" role="status"></p>
+  </form>
+</div>
+<p id="message" role="status"></p>
+<main id="game" hidden>
+  <section id="overworld" aria-label="Peta Pelataran Menara">
+    <canvas class="game-viewport" id="field" width="240" height="160" tabindex="0" aria-label="Peta. Gunakan WASD atau tombol panah untuk bergerak dan E untuk berinteraksi."></canvas>
+    <div class="row map-controls">
+      <div class="dpad" aria-label="Tombol arah">
+        <button type="button" data-move="0,-1" aria-label="Atas">↑</button>
+        <button type="button" data-move="-1,0" aria-label="Kiri">←</button>
+        <button type="button" data-move="0,1" aria-label="Bawah">↓</button>
+        <button type="button" data-move="1,0" aria-label="Kanan">→</button>
       </div>
-      <p id="basis-feedback" aria-live="polite"></p>
-      <div class="basis-fields">
-        <label>c₁<input id="basis-c1" type="number" step="any" required /></label>
-        <label>c₂<input id="basis-c2" type="number" step="any" required /></label>
-      </div>
-      <figure id="basis-preview">
-        <svg id="basis-plot" role="img" aria-label="Lintasan vektor dari titik asal" aria-describedby="preview-caption" viewBox="0 0 340 196"></svg>
-        <figcaption id="preview-caption"><span style="color:#7dcfff">Biru · c₁b₁</span> · <span style="color:#9ece6a">Hijau · c₂b₂</span> · <span style="color:#ffcf70">Bendera · (4, 2)</span><br><span id="preview-readout" aria-live="polite"></span></figcaption>
-      </figure>
-      <p>
-        <button id="btn-bridge-solve" type="submit" disabled>Buka jembatan</button>
-        <button id="btn-bridge-cancel" type="button" class="cancel">Kembali</button>
-      </p>
-    </form>
-  </dialog>
+      <button type="button" id="interaction" class="primary" disabled>Interaksi (E)</button>
+    </div>
+    <p><small>WASD atau tombol panah untuk bergerak. Dekati papan POLBAN, Trainer, atau slime lalu tekan E.</small></p>
+  </section>
+  <section id="battle" hidden aria-labelledby="battle-title">
+    <div class="encounter game-viewport">
+      <div><img id="player-sprite" src="sprites/moss-monster.png" alt=""><div id="player-hp"></div><div id="player-meter" class="hp-track" role="meter" aria-labelledby="player-hp" aria-valuemin="0"><div class="hp-fill"></div></div></div>
+      <div><img id="enemy-sprite" src="sprites/moss-monster.png" alt=""><div id="enemy-hp"></div><div id="enemy-meter" class="hp-track" role="meter" aria-labelledby="enemy-hp" aria-valuemin="0"><div class="hp-fill"></div></div></div>
+    </div>
+    <h2 id="battle-title">Tanding</h2>
+    <p class="prob" id="enemy-prob"></p>
+    <div id="challenge" hidden>
+      <h3>Prediksi peluang Serang</h3>
+      <table><caption>Matriks transisi lawan</caption>
+        <thead><tr><th scope="col">Berikutnya ↓ / Kini →</th><th scope="col">Serang</th><th scope="col">Bertahan</th></tr></thead>
+        <tbody><tr><th scope="row">Serang</th><td>80%</td><td>30%</td></tr><tr><th scope="row">Bertahan</th><td>20%</td><td>70%</td></tr></tbody>
+      </table>
+      <label for="prediction">Peluang Serang berikutnya (%)<input id="prediction" type="number" min="0" max="100" step="0.1" inputmode="decimal" autocomplete="off" aria-describedby="prediction-help"></label>
+      <p id="prediction-help"><small>Bulatkan ke satu angka desimal, lalu pilih aksi. Kosongkan untuk melewati prediksi.</small></p>
+    </div>
+    <div class="row"><button type="button" class="primary" data-action="attack">Serang</button><button type="button" data-action="guard">Bertahan</button><button type="button" data-action="capture">Tangkap</button></div>
+    <div id="turn-summary" aria-live="polite" hidden><h3 id="turn-title"></h3><p id="turn-actions"></p><p id="turn-hp"></p><p id="turn-prediction"></p></div>
+    <p id="battle-result" aria-live="polite"></p>
+    <p id="capture-hint"></p>
+    <button type="button" id="back-to-map" hidden>Kembali ke Pelataran</button>
+  </section>
+  <div class="debug"><strong>Status debug</strong><output id="debug-status" aria-live="off"></output><button type="button" id="retry" hidden>Coba simpan lagi</button></div>
+  <section id="field-tools">
+    <h2>Slime dan cuaca</h2>
+    <label>Slime aktif<select id="companion"></select></label>
+    <p id="collection"></p>
+    <p id="weather"></p>
+    <p id="weather-prob" class="prob"></p>
+    <p><small>Setiap langkah menghitung x berikutnya = P × x. Kolom P menunjukkan distribusi keadaan berikutnya.</small></p>
+    <button type="button" id="advance-weather">Perbarui cuaca</button>
+    <button type="button" id="stationary">Hitung peluang stasioner</button>
+    <p id="stationary-result" class="prob" aria-live="polite"></p>
+  </section>
+  <section><h2>Histori giliran</h2><ol class="history" id="logs" reversed></ol></section>
+</main>
+<dialog id="sign-dialog" aria-labelledby="sign-title">
+  <h2 id="sign-title">POLBAN ALIN MR</h2>
+  <p><strong>Bab 5 · Nilai eigen dan rantai Markov</strong></p>
+  <p>Vektor kolom <var>x</var> memuat peluang tiap keadaan. Matriks <var>P</var> memuat peluang perpindahan. Satu langkah menghasilkan <strong><var>x</var><sub>k+1</sub> = <var>P x</var><sub>k</sub></strong>.</p>
+  <p>Saat Trainer mulai dalam keadaan Serang, langkah pertama memberi peluang 80% Serang dan 20% Bertahan. Game mengambil sampel aksi dari peluang itu. Cuaca memakai cara yang sama dengan tiga keadaan.</p>
+  <p>Saat duel Trainer, baca distribusi saat ini dan matriks. Hitung peluang Serang berikutnya, bulatkan ke satu angka desimal, lalu masukkan persentasenya sebelum memilih aksi. Kosongkan untuk melewati. Setiap prediksi tepat bernilai satu poin meski aksi yang terambil adalah Bertahan. Skor dihitung ulang setiap duel.</p>
+  <p>Gunakan <strong>Hitung peluang stasioner</strong> untuk mencari distribusi yang tetap setelah dikalikan dengan <var>P</var>. Vektor itu memenuhi <var>Px</var> = <var>x</var> dengan nilai eigen 1.</p>
+  <form method="dialog"><button class="primary" autofocus>Tutup</button></form>
+</dialog>
+<script type="module">
+import { Courtyard } from './courtyard.js?v=polban';
 
-  <script type="module">
-    import { drawVectorPreview } from './vector-preview.js';
+const el = (id) => document.getElementById(id);
+const login = el('login');
+const message = el('message');
+const companion = el('companion');
+const field = new Courtyard(el('field'));
+const interaction = el('interaction');
+const signDialog = el('sign-dialog');
+const directions = { ArrowUp: [0,-1], KeyW: [0,-1], ArrowLeft: [-1,0], KeyA: [-1,0], ArrowDown: [0,1], KeyS: [0,1], ArrowRight: [1,0], KeyD: [1,0] };
+const actions = [...document.querySelectorAll('[data-action]')];
+const names = ['Trainer', 'Slime Lumut', 'Slime Embun', 'Slime Senja'];
+const partyNames = ['Slime Tunas', ...names.slice(1), 'Slime Bara'];
+const slimeColors = ['', '', 'hue-rotate(95deg)', 'hue-rotate(295deg)', 'hue-rotate(300deg) saturate(1.55)'];
+const weatherNames = ['Cerah', 'Berawan', 'Hujan'];
+const actionNames = { attack: 'Serang', guard: 'Bertahan', capture: 'Tangkap', none: 'Tidak bertindak' };
+const outcomeNames = { ongoing: 'Tanding berjalan', win: 'Menang', loss: 'Kalah', captured: 'Berhasil ditangkap', failed: 'Gagal menangkap' };
+let engine, battleId, maxPlayer, maxEnemy, pending;
+const prediction = el('prediction');
+let correctPredictions = 0, attemptedPredictions = 0;
+let busy = false;
+let battleView = false;
+let saveStatus = 'Siap';
 
-    const loginForm = document.getElementById('login-form');
-    const loginBox = document.getElementById('login-box');
-    const loginErr = document.getElementById('login-error');
-    const statusEl = document.getElementById('status');
-    const hudEl = document.getElementById('hud');
-    const saveMsgEl = document.getElementById('save-msg');
-    const loginBtn = document.getElementById('btn-go');
-    const spriteBtn = document.getElementById('btn-sprites');
-    const signHint = document.getElementById('sign-hint');
-    const signMessage = document.getElementById('sign-message');
-    const saveBtn = document.getElementById('btn-save');
-    const unameInput = document.getElementById('uname');
-    const upassInput = document.getElementById('upass');
-    const inventoryEl = document.getElementById('inventory');
-    const bridgeBtn = document.getElementById('btn-bridge');
-    const bridgeDialog = document.getElementById('bridge-dialog');
-    const bridgeForm = document.getElementById('bridge-form');
-    const basisFirst = document.getElementById('basis-first');
-    const basisSecond = document.getElementById('basis-second');
-    const basisC1 = document.getElementById('basis-c1');
-    const basisC2 = document.getElementById('basis-c2');
-    const basisFeedback = document.getElementById('basis-feedback');
-    const solveBtn = document.getElementById('btn-bridge-solve');
+function renderFieldStatus(state) {
+  const nearby = field.nearby();
+  const nearSign = field.nearSignpost();
+  const { x, y, cameraX, cameraY } = field.state();
+  const debug = `Petak (${x}, ${y}) · Kamera (${cameraX}, ${cameraY}) px · Mode ${battleView ? 'Tanding' : 'Eksplorasi'} · Terdekat ${nearSign ? 'Papan POLBAN' : nearby == null ? '-' : names[nearby]} · Simpan ${saveStatus}`;
+  el('debug-status').textContent = battleView ? `${debug} · Giliran ${state.turn_no} · Serang / Bertahan ${percentages(state.probabilities)}` : debug;
+  interaction.disabled = !nearSign && (nearby == null || busy || Boolean(pending));
+  interaction.textContent = nearSign ? 'Baca papan POLBAN (E)' : nearby == null ? 'Interaksi (E)' : nearby === 0 ? 'Tantang Trainer (E)' : `Dekati ${names[nearby]} (E)`;
+}
 
-    let engine = null;
-    const spritePreference = 'vector-valley-sprint02-sprites';
-    let spritesEnabled = false;
-    try {
-      spritesEnabled = localStorage.getItem(spritePreference) === 'on';
-    } catch {
-      // The toggle still works if browser storage is unavailable.
+function move(dx, dy) {
+  if (!engine || battleView || signDialog.open) return;
+  field.move(dx, dy);
+  renderFieldStatus(snapshot());
+}
+
+function frame(time) {
+  if (engine && !battleView) field.draw(time);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+async function api(path, body) {
+  const response = await fetch(path, body ? {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  } : {});
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw Object.assign(new Error(data.error || `HTTP ${response.status}`), { status: response.status });
+  }
+  return response.headers.get('content-type')?.includes('application/json') ? response.json() : null;
+}
+
+const percentages = (values = []) => values.map((x) => `${(x * 100).toFixed(1)}%`).join(' / ');
+const snapshot = () => JSON.parse(engine.snapshot());
+const active = (state) => state.encounter != null && state.outcome === 'ongoing';
+
+function render() {
+  const state = snapshot();
+  const fighting = active(state);
+  const blocked = busy || Boolean(pending);
+  el('overworld').hidden = battleView;
+  el('field-tools').hidden = battleView;
+  el('battle').hidden = !battleView;
+  renderFieldStatus(state);
+  el('advance-weather').disabled = fighting || blocked;
+  el('retry').hidden = !pending;
+  el('retry').disabled = busy;
+  const party = [...state.starters, ...state.catches];
+  companion.replaceChildren(...party.map((id) => new Option(partyNames[id], String(id))));
+  companion.value = String(state.active_slime ?? 0);
+  companion.disabled = fighting || blocked;
+  el('collection').textContent = `Koleksi · ${party.map((id) => partyNames[id]).join(', ')}`;
+  el('weather').textContent = `Cuaca saat ini · ${weatherNames[state.weather]}`;
+  el('weather-prob').textContent = `Peluang Cerah / Berawan / Hujan · ${percentages(state.weather_probabilities)}`;
+  if (!battleView) return;
+  el('back-to-map').hidden = fighting;
+  el('back-to-map').disabled = blocked;
+  el('battle-title').textContent = state.encounter === 0 ? 'Tanding melawan slime Trainer' : `Pertemuan · ${names[state.encounter]}`;
+  el('enemy-sprite').style.filter = slimeColors[state.encounter];
+  el('player-sprite').style.filter = slimeColors[state.active_slime];
+  el('player-hp').textContent = `${partyNames[state.active_slime]} · ${state.player_hp} / ${maxPlayer} HP`;
+  el('enemy-hp').textContent = `Lawan · ${state.enemy_hp} / ${maxEnemy} HP`;
+  for (const [id, hp, max] of [['player-meter', state.player_hp, maxPlayer], ['enemy-meter', state.enemy_hp, maxEnemy]]) {
+    const meter = el(id);
+    meter.setAttribute('aria-valuemax', max);
+    meter.setAttribute('aria-valuenow', hp);
+    meter.firstElementChild.style.transform = `scaleX(${hp / max})`;
+  }
+  const trainer = state.encounter === 0;
+  el('challenge').hidden = !trainer || !fighting;
+  prediction.disabled = blocked || !trainer || !fighting;
+  const [attack, guard] = state.probabilities.map(p => (p * 100).toLocaleString('id-ID', {maximumFractionDigits: 10}));
+  el('enemy-prob').textContent = `Distribusi saat ini · Serang ${attack}% · Bertahan ${guard}%`;
+  for (const button of actions) {
+    button.hidden = button.dataset.action === 'capture' && state.encounter === 0;
+    button.disabled = !fighting || blocked;
+  }
+  el('battle-result').textContent = fighting ? '' : outcomeNames[state.outcome] + (trainer ? ` · Skor prediksi ${correctPredictions} poin (${correctPredictions} tepat dari ${attemptedPredictions} prediksi).` : '');
+  el('capture-hint').textContent = state.encounter === 0 || !fighting ? '' : 'Tangkap saat HP slime liar tersisa setengah atau kurang.';
+}
+
+function summarizeTurn(before, after, turn, guess) {
+  const damage = [];
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const [side, label, max] of [['player', partyNames[before.active_slime], maxPlayer], ['enemy', 'Lawan', maxEnemy]]) {
+    const oldHp = before[`${side}_hp`], hp = after[`${side}_hp`];
+    damage.push(`${label} ${oldHp} → ${hp} HP`);
+    if (hp >= oldHp || reduceMotion) continue;
+    el(`${side}-meter`).firstElementChild.animate([
+      {transform: `scaleX(${oldHp / max})`}, {transform: `scaleX(${hp / max})`}
+    ], {duration: 430, easing: 'ease-out'});
+    el(`${side}-sprite`).animate([{transform:'translateX(0)'}, {transform:'translateX(-4px)', opacity:.55}, {transform:'translateX(3px)'}, {transform:'translateX(0)'}], 260);
+  }
+  el('turn-title').textContent = `Ringkasan giliran ${turn.turn_no}`;
+  el('turn-actions').textContent = `Aksi pemain: ${actionNames[turn.action]}. Aksi lawan yang terambil: ${actionNames[turn.enemy_action]}.`;
+  el('turn-hp').textContent = damage.join(' · ');
+  if (before.encounter === 0) {
+    const percent = Math.round(after.probabilities[0] * 1000) / 10;
+    let verdict = 'Prediksi dilewati.';
+    if (guess !== null) {
+      attemptedPredictions++;
+      const correct = guess === percent;
+      if (correct) correctPredictions++;
+      verdict = `Prediksi ${guess.toLocaleString('id-ID')}% ${correct ? 'tepat (+1 poin)' : 'keliru'}.`;
     }
-    function applySpritePreference() {
-      engine.set_sprites_enabled(spritesEnabled);
-      spriteBtn.textContent = spritesEnabled ? 'Sprites: On' : 'Sprites: Off';
-      spriteBtn.setAttribute('aria-pressed', String(spritesEnabled));
+    el('turn-prediction').textContent = `${verdict} Peluang Serang hasil P × x: ${percent.toLocaleString('id-ID')}%.`;
+  } else {
+    el('turn-prediction').textContent = '';
+  }
+  el('turn-summary').hidden = false;
+}
+
+function showTurn(turn) {
+  const item = document.createElement('li');
+  const action = actionNames[turn.action] || turn.action;
+  const enemy = actionNames[turn.enemy_action] || turn.enemy_action;
+  item.textContent = `${names[turn.encounter]} · giliran ${turn.turn_no} · ${action} / ${enemy} · HP ${turn.player_hp}:${turn.enemy_hp} · ${outcomeNames[turn.outcome] || turn.outcome}`;
+  el('logs').prepend(item);
+}
+
+async function savePending() {
+  if (!pending || busy) return;
+  busy = true;
+  saveStatus = "Menyimpan";
+  render();
+  try {
+    await api('/api/progress', pending);
+    if (pending.turn) showTurn(pending.turn);
+    pending = null;
+    saveStatus = 'Tersimpan';
+    message.textContent = 'Progres tersimpan.';
+  } catch (error) {
+    saveStatus = 'Gagal';
+    if (error.status === 401) {
+      message.textContent = 'Sesi berakhir. Muat ulang halaman dan login kembali.';
+    } else {
+      message.textContent = `Progres belum tersimpan. ${error.message}`;
     }
-    spriteBtn.addEventListener('click', () => {
-      if (!engine) return;
-      spritesEnabled = !spritesEnabled;
-      applySpritePreference();
-      try {
-        localStorage.setItem(spritePreference, spritesEnabled ? 'on' : 'off');
-      } catch {
-        // Keep the selected mode for this page.
-      }
-    });
-    let animId = null;
-    let mask = 0;
-    let inventoryMask = -1;
-    let inventory = [];
-    const keys = {
-      ArrowUp: 1, KeyW: 1,
-      ArrowDown: 2, KeyS: 2,
-      ArrowLeft: 4, KeyA: 4,
-      ArrowRight: 8, KeyD: 8,
-    };
+  } finally {
+    busy = false;
+    render();
+  }
+}
 
-    window.addEventListener('keydown', (e) => {
-      if (!engine || bridgeDialog.open) return;
-      if (keys[e.code]) {
-        e.preventDefault();
-        mask |= keys[e.code];
-      }
-    });
-    window.addEventListener('keyup', (e) => {
-      if (keys[e.code]) {
-        mask &= ~keys[e.code];
-      }
-    });
-    window.addEventListener('blur', () => {
-      mask = 0;
-    });
+function persist(turn) {
+  const { weather, catches } = snapshot();
+  pending = { weather, catches, ...(turn ? { turn } : {}) };
+  void savePending();
+}
 
-    document.querySelectorAll('[data-bit]').forEach((btn) => {
-      const bit = Number(btn.dataset.bit);
-      const release = () => { mask &= ~bit; };
-      btn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        mask |= bit;
-      });
-      btn.addEventListener('pointerup', release);
-      btn.addEventListener('pointercancel', release);
-      btn.addEventListener('pointerleave', release);
-    });
+login.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = login.querySelector('button');
+  button.disabled = true;
+  const loginMessage = el('login-message');
+  loginMessage.textContent = '';
+  button.textContent = 'Memuat progres…';
+  try {
+    const wasm = await import('./pkg/game_wasm.js?v=starter-party');
+    await wasm.default({ module_or_path: new URL('./pkg/game_wasm_bg.wasm?v=starter-party', import.meta.url) });
+    const { state } = await api('/api/login', Object.fromEntries(new FormData(login)));
+    const logs = await api('/api/battle-logs');
+    engine = new wasm.Game(crypto.getRandomValues(new Uint32Array(1))[0], state.weather, Uint8Array.from(state.catches));
+    el('logs').replaceChildren();
+    for (const turn of logs) showTurn(turn);
+    login.reset();
+    el('login-view').hidden = true;
+    el('game').hidden = false;
+    render();
+    el('field').focus();
+  } catch (error) {
+    loginMessage.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Login dan Muat Progres';
+  }
+});
 
-    function refreshInventory() {
-      const currentMask = engine.inventory_mask();
-      if (currentMask === inventoryMask) return;
-      inventoryMask = currentMask;
-      inventory = JSON.parse(engine.inventory_json());
-      const items = inventory.map(({ label, x, y }) => `${label} (${x}, ${y})`);
-      inventoryEl.textContent = items.length ? `Inventori: ${items.join(' · ')}` : 'Inventori vektor kosong';
-    }
-
-    const plot = document.getElementById('basis-plot');
-    const readout = document.getElementById('preview-readout');
-    function refreshPreview() {
-      const a = inventory.find(item => String(item.id) === basisFirst.value);
-      const b = inventory.find(item => String(item.id) === basisSecond.value);
-      // A and B share the marked line in this level's inventory.
-      const dependent = a && b && (a.id === b.id || [a.label, b.label].every(label => label === 'A' || label === 'B'));
-      drawVectorPreview(plot, readout, a, b, basisC1.valueAsNumber, basisC2.valueAsNumber, dependent);
-      return dependent;
-    }
-    basisC1.addEventListener('input', refreshPreview);
-    basisC2.addEventListener('input', refreshPreview);
-
-    function checkBasis() {
-      const dependent = refreshPreview();
-      solveBtn.disabled = true;
-      if (inventory.length < 2) {
-        basisFeedback.textContent = 'Pungut minimal dua item kuning di peta.';
-        return;
-      }
-      if (basisFirst.value === '' || basisSecond.value === '') {
-        basisFeedback.textContent = 'Pilih dua vektor untuk diperiksa.';
-        return;
-      }
-      if (dependent || !engine.basis_is_valid(Number(basisFirst.value), Number(basisSecond.value))) {
-        basisFeedback.textContent = 'Vektor dependen. Pasangan ini tidak membentang ℝ².';
-        return;
-      }
-      basisFeedback.textContent = 'Basis valid. Masukkan koordinat target dalam urutan kolom di atas.';
-      solveBtn.disabled = false;
-    }
-
-    bridgeBtn.addEventListener('click', () => {
-      if (!engine?.near_bridge() || engine.bridge_open()) return;
-      mask = 0;
-      for (const select of [basisFirst, basisSecond]) {
-        select.replaceChildren(new Option('Pilih vektor', ''));
-        for (const item of inventory) {
-          select.add(new Option(`${item.label} (${item.x}, ${item.y})`, item.id));
-        }
-      }
-      bridgeForm.reset();
-      checkBasis();
-      bridgeDialog.showModal();
-    });
-    basisFirst.addEventListener('change', checkBasis);
-    basisSecond.addEventListener('change', checkBasis);
-    document.getElementById('btn-bridge-cancel').addEventListener('click', () => bridgeDialog.close());
-    bridgeForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (solveBtn.disabled) return;
-      const c1 = basisC1.valueAsNumber;
-      const c2 = basisC2.valueAsNumber;
-      if (engine.try_open_bridge(Number(basisFirst.value), Number(basisSecond.value), c1, c2)) {
-        bridgeDialog.close();
-        return;
-      }
-      basisFeedback.textContent = 'Koordinat belum tepat. Hitung kembali c₁b₁ + c₂b₂ untuk target (4, 2).';
-    });
-
-    loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (loginBtn.disabled) return;
-      loginBtn.disabled = true;
-      loginErr.textContent = '';
-
-      try {
-        const resp = await fetch('/api/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            username: unameInput.value.trim(),
-            password: upassInput.value,
-          }),
-        });
-        const data = await resp.json();
-        if (!resp.ok) {
-          loginErr.textContent = data.error || 'Login gagal.';
-          return;
-        }
-
-        let wasmMod;
-        try {
-          wasmMod = await import('./pkg/game_wasm.js?v=sprint02-starter');
-        } catch (impErr) {
-          loginErr.textContent = 'WASM belum dikompilasi. Jalankan: cd game_wasm && wasm-pack build --target web --out-dir ../public/pkg';
-          console.error(impErr);
-          return;
-        }
-
-        const wasm = await wasmMod.default({
-          module_or_path: new URL('./pkg/game_wasm_bg.wasm?v=sprint02-starter', import.meta.url),
-        });
-        engine = new wasmMod.GameEngine(data.pos_x, data.pos_y, data.bridge_open);
-        if (typeof engine.set_sprites_enabled !== 'function' || typeof engine.near_signpost !== 'function') {
-          engine.free();
-          engine = null;
-          loginErr.textContent = 'Paket WASM lama terdeteksi. Build ulang WASM dari paket Sprint 2, lalu muat ulang halaman.';
-          return;
-        }
-        engine.load_inventory(Uint8Array.from(data.vector_ids));
-        inventoryMask = -1;
-        refreshInventory();
-        const userId = data.user_id;
-        upassInput.value = '';
-        saveMsgEl.textContent = '';
-
-        loginBox.style.display = 'none';
-        saveBtn.disabled = false;
-        applySpritePreference();
-        spriteBtn.hidden = false;
-        statusEl.textContent = `ID pengguna: ${userId}`;
-
-        const ctx = document.getElementById('gba').getContext('2d');
-
-        function loop() {
-          try {
-            if (!bridgeDialog.open) {
-              engine.set_input(mask);
-              engine.update();
-            }
-            refreshInventory();
-            bridgeBtn.hidden = engine.bridge_open() || !engine.near_bridge();
-            const showSign = engine.near_signpost();
-            if (showSign) {
-              const hint = engine.bridge_open()
-                ? 'Jembatan terbuka. Seberangi sungai dan simpan progres.'
-                : 'Kumpulkan vektor, lalu pilih dua vektor bebas linear untuk membuka jembatan.';
-              if (signMessage.textContent !== hint) signMessage.textContent = hint;
-            }
-            signHint.hidden = !showSign;
-            const px = new Uint8ClampedArray(wasm.memory.buffer, engine.get_buffer_ptr(), 240 * 160 * 4);
-            ctx.putImageData(new ImageData(px, 240, 160), 0, 0);
-            const posText = `(${engine.get_pos_x().toFixed(1)}, ${engine.get_pos_y().toFixed(1)})`;
-            statusEl.textContent = `Lantai 2 · Jembatan Vektor | Posisi: ${posText}`;
-            hudEl.textContent = engine.bridge_open()
-              ? 'Jembatan terbuka. Seberangi sungai dan simpan progres di seberang.'
-              : 'Pungut item vektor kuning dan pecahkan puzzle jembatan.';
-            animId = requestAnimationFrame(loop);
-          } catch (err) {
-            hudEl.style.color = '#f7768e';
-            hudEl.textContent = 'Eksekusi WASM terhenti. Periksa konsol peramban dan jalankan cargo test di game_wasm.';
-            console.error(err);
-            if (animId) cancelAnimationFrame(animId);
-          }
-        }
-
-        animId = requestAnimationFrame(loop);
-      } catch (err) {
-        loginErr.textContent = `Terjadi kesalahan: ${err.message}`;
-        console.error(err);
-      } finally {
-        loginBtn.disabled = false;
-      }
-    });
-
-    saveBtn.addEventListener('click', async () => {
-      if (!engine || saveBtn.disabled) return;
-      saveBtn.disabled = true;
-      saveMsgEl.textContent = 'Menyimpan...';
-      try {
-        const resp = await fetch('/api/save', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            pos_x: engine.get_pos_x(),
-            pos_y: engine.get_pos_y(),
-            bridge_open: engine.bridge_open(),
-            map_id: engine.map_id(),
-            vector_ids: inventory.map(({ id }) => id),
-          }),
-        });
-        if (resp.status === 401) {
-          cancelAnimationFrame(animId);
-          engine = null;
-          mask = 0;
-          bridgeDialog.close();
-          bridgeBtn.hidden = true;
-          spriteBtn.hidden = true;
-          signHint.hidden = true;
-          inventoryEl.textContent = '';
-          loginBox.style.display = '';
-          statusEl.textContent = 'Belum login';
-          saveMsgEl.textContent = '';
-          loginErr.textContent = 'Sesi berakhir. Silakan login kembali.';
-          upassInput.focus();
-          return;
-        }
-        if (!resp.ok) {
-          const data = await resp.json().catch(() => ({}));
-          saveMsgEl.style.color = '#f7768e';
-          saveMsgEl.textContent = data.error || 'Gagal menyimpan progres.';
-          return;
-        }
-        saveMsgEl.style.color = '#9ece6a';
-        saveMsgEl.textContent = 'Progres tersimpan di game.db.';
-        setTimeout(() => {
-          if (saveMsgEl.textContent === 'Progres tersimpan di game.db.') {
-            saveMsgEl.textContent = '';
-          }
-        }, 2500);
-      } catch (err) {
-        saveMsgEl.style.color = '#f7768e';
-        saveMsgEl.textContent = 'Gagal terhubung ke server.';
-        console.error(err);
-      } finally {
-        saveBtn.disabled = !engine;
-      }
-    });
-  </script>
-</body>
+function startEncounter() {
+  if (!engine || battleView || busy || pending) return;
+  const id = field.nearby();
+  if (id == null || !engine.begin(id)) return;
+  battleView = true;
+  battleId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('');
+  const state = snapshot();
+  correctPredictions = attemptedPredictions = 0;
+  prediction.value = '';
+  el('turn-summary').hidden = true;
+  maxPlayer = state.player_hp;
+  maxEnemy = state.enemy_hp;
+  message.textContent = '';
+  render();
+  (id === 0 ? prediction : actions[0]).focus();
+}
+function interact() {
+  if (!engine || battleView || signDialog.open) return;
+  if (field.nearSignpost()) {
+    signDialog.showModal();
+  } else {
+    startEncounter();
+  }
+}
+interaction.addEventListener('click', interact);
+signDialog.addEventListener('close', () => el('field').focus());
+el('back-to-map').addEventListener('click', () => {
+  if (!battleView || busy || pending || !engine.leave_battle()) return;
+  battleView = false;
+  message.textContent = '';
+  render();
+  el('field').focus();
+});
+window.addEventListener('keydown', (event) => {
+  if (!engine || battleView || signDialog.open || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,select,textarea')) return;
+  const direction = directions[event.code];
+  if (direction) {
+    event.preventDefault();
+    move(...direction);
+  } else if ((event.code === 'KeyE' || event.key?.toLowerCase() === 'e') && !event.repeat) {
+    event.preventDefault();
+    interact();
+  }
+});
+for (const button of document.querySelectorAll('[data-move]')) {
+  const direction = button.dataset.move.split(',').map(Number);
+  button.addEventListener('click', () => move(...direction));
+}
+for (const button of actions) button.addEventListener('click', () => {
+  if (busy || pending) return;
+  try {
+    const before = snapshot();
+    if (!battleView || !active(before)) return;
+    if (before.encounter === 0 && !prediction.reportValidity()) return;
+    const guess = before.encounter === 0 && prediction.value !== '' ? prediction.valueAsNumber : null;
+    const result = engine.act(button.dataset.action);
+    if (!result) return;
+    const turn = JSON.parse(result);
+    summarizeTurn(before, snapshot(), turn, guess);
+    prediction.value = '';
+    persist({ ...turn, battle_id: battleId });
+  } catch (error) {
+    message.textContent = error instanceof WebAssembly.RuntimeError ? 'Lengkapi latihan Markov di Rust dan build ulang WASM.' : error.message;
+  }
+});
+companion.addEventListener('change', () => {
+  engine.select_slime(Number(companion.value));
+  render();
+});
+el('advance-weather').addEventListener('click', () => {
+  if (busy || pending) return;
+  try { engine.advance_weather(); persist(); }
+  catch (error) { message.textContent = error instanceof WebAssembly.RuntimeError ? 'Lengkapi latihan Markov di Rust dan build ulang WASM.' : error.message; }
+});
+el('stationary').addEventListener('click', () => {
+  try {
+    const values = Array.from(engine.stationary_probabilities());
+    el('stationary-result').textContent = `Peluang stasioner aksi lawan · Serang / Bertahan · ${percentages(values)}`;
+  } catch (error) {
+    message.textContent = error instanceof WebAssembly.RuntimeError ? 'Lengkapi latihan Markov di Rust dan build ulang WASM.' : error.message;
+  }
+});
+el('retry').addEventListener('click', savePending);
+</script>
 </html>
