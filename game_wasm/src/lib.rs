@@ -1,351 +1,370 @@
-mod linalg;
+pub mod markov;
 
-use linalg::{trainer_can_see, Vec2};
-use serde::{Deserialize, Serialize};
+use markov::{advance, sample, stationary, Distribution, Transition};
+use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
-const WIDTH: usize = 240;
-const HEIGHT: usize = 160;
-const BTN_UP: u8 = 1 << 0;
-const BTN_DOWN: u8 = 1 << 1;
-const BTN_LEFT: u8 = 1 << 2;
-const BTN_RIGHT: u8 = 1 << 3;
+const ENEMY_TRANSITION: Transition = [[0.8, 0.3], [0.2, 0.7]];
+// The weather states are clear, cloudy, and rain in that order.
+const WEATHER_TRANSITION: Transition<3> =
+    [[0.70, 0.25, 0.10], [0.25, 0.50, 0.35], [0.05, 0.25, 0.55]];
+const WEATHER_STATES: [Distribution<3>; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+const ENEMY_ACTIONS: [Action; 2] = [Action::Attack, Action::Guard];
 
-// 0 = Lantai kafe
-// 1 = Meja, counter, dan dinding
-// 2 = Lantai es licin
-// 3 = Wind Zone (kipas angin)
+struct Combatant {
+    max_hp: u8,
+    attack: u8,
+}
 
-const MAP: [[u8; 15]; 10] = [
-    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 1],
-    [1, 0, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 1],
-    [1, 0, 1, 1, 0, 0, 0, 0, 3, 3, 0, 1, 1, 0, 1],
-    [1, 2, 1, 1, 0, 0, 0, 2, 2, 2, 0, 1, 1, 0, 1],
-    [1, 2, 0, 0, 0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 0, 1],
-    [1, 0, 0, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 0, 1],
-    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+const STARTER_IDS: [u8; 2] = [0, 4];
+const SLIMES: [Combatant; 5] = [
+    Combatant {
+        max_hp: 34,
+        attack: 10,
+    },
+    Combatant {
+        max_hp: 28,
+        attack: 12,
+    },
+    Combatant {
+        max_hp: 40,
+        attack: 8,
+    },
+    Combatant {
+        max_hp: 32,
+        attack: 11,
+    },
+    Combatant {
+        max_hp: 42,
+        attack: 8,
+    },
 ];
 
-#[allow(dead_code)]
-#[derive(Serialize, Deserialize)]
-pub struct SaveState {
-    pub pos_x: f32,
-    pub pos_y: f32,
-    pub map_id: String,
+struct Encounter {
+    enemy: Combatant,
+    initial_probabilities: Distribution,
+}
+
+const ENCOUNTERS: [Encounter; 4] = [
+    Encounter {
+        enemy: Combatant {
+            max_hp: 35,
+            attack: 6,
+        },
+        initial_probabilities: [1.0, 0.0],
+    },
+    Encounter {
+        enemy: Combatant {
+            max_hp: 18,
+            attack: 4,
+        },
+        initial_probabilities: [0.75, 0.25],
+    },
+    Encounter {
+        enemy: Combatant {
+            max_hp: 22,
+            attack: 5,
+        },
+        initial_probabilities: [0.5, 0.5],
+    },
+    Encounter {
+        enemy: Combatant {
+            max_hp: 26,
+            attack: 6,
+        },
+        initial_probabilities: [0.25, 0.75],
+    },
+];
+
+#[derive(Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Outcome {
+    Idle,
+    Ongoing,
+    Win,
+    Loss,
+    Captured,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Action {
+    Attack,
+    Guard,
+    Capture,
+}
+
+struct Battle {
+    encounter: u8,
+    turn_no: u32,
+    player_hp: u8,
+    enemy_hp: u8,
+    probabilities: Distribution,
+    outcome: Outcome,
+}
+
+#[derive(Serialize)]
+struct Turn {
+    turn_no: u32,
+    encounter: u8,
+    action: Action,
+    enemy_action: Action,
+    player_hp: u8,
+    enemy_hp: u8,
+    outcome: Outcome,
+}
+
+#[derive(Serialize)]
+struct Snapshot<'a> {
+    weather: u8,
+    catches: &'a [u8],
+    starters: [u8; 2],
+    active_slime: u8,
+    encounter: Option<u8>,
+    turn_no: u32,
+    player_hp: u8,
+    enemy_hp: u8,
+    probabilities: Distribution,
+    weather_probabilities: Distribution<3>,
+    outcome: Outcome,
 }
 
 #[wasm_bindgen]
-pub struct GameEngine {
-    buffer: Vec<u8>,
-    player_pos: Vec2,
-    player_vel: Vec2,
-    trainer_pos: Vec2,
-    trainer_dir: Vec2,
-    spotted: bool,
-    input_mask: u8,
+pub struct Game {
+    seed: u32,
+    weather: u8,
+    weather_probabilities: Distribution<3>,
+    catches: Vec<u8>,
+    active_slime: u8,
+    battle: Option<Battle>,
 }
 
 #[wasm_bindgen]
-impl GameEngine {
+impl Game {
+    /// Starters are separate from wild encounters and saved captures (IDs 1 to 3).
+    /// Weather IDs 0, 1, and 2 mean clear, cloudy, and rain. Unknown IDs start clear.
     #[wasm_bindgen(constructor)]
-    pub fn new(pos_x: f32, pos_y: f32) -> Self {
-        let mut engine = Self {
-            buffer: vec![0; WIDTH * HEIGHT * 4],
-            player_pos: Vec2::new(pos_x, pos_y),
-            player_vel: Vec2::new(0.0, 0.0),
-            trainer_pos: Vec2::new(176.0, 48.0),
-            trainer_dir: Vec2::new(-1.0, 0.0),
-            spotted: false,
-            input_mask: 0,
+    pub fn new(seed: u32, weather: u8, catches: Vec<u8>) -> Self {
+        let weather = if weather <= 2 { weather } else { 0 };
+        let mut owned = Vec::new();
+        for id in catches {
+            if (1..=3).contains(&id) && !owned.contains(&id) {
+                owned.push(id);
+            }
+        }
+        Self {
+            seed,
+            weather,
+            weather_probabilities: WEATHER_STATES[usize::from(weather)],
+            catches: owned,
+            active_slime: 0,
+            battle: None,
+        }
+    }
+
+    /// Select a starter or a captured slime between encounters.
+    pub fn select_slime(&mut self, id: u8) -> bool {
+        if self.battle_in_progress() || !(STARTER_IDS.contains(&id) || self.catches.contains(&id)) {
+            return false;
+        }
+        self.active_slime = id;
+        true
+    }
+
+    /// Start a fresh encounter with full HP. Encounter 0 is the Trainer.
+    pub fn begin(&mut self, encounter: u8) -> bool {
+        let Some(spec) = ENCOUNTERS.get(usize::from(encounter)) else {
+            return false;
         };
-        engine.render();
-        engine
-    }
-
-    pub fn set_input(&mut self, mask: u8) {
-        self.input_mask = mask;
-    }
-
-    pub fn get_buffer_ptr(&self) -> *const u8 {
-        self.buffer.as_ptr()
-    }
-
-    pub fn is_spotted(&self) -> bool {
-        self.spotted
-    }
-
-    pub fn get_pos_x(&self) -> f32 {
-        self.player_pos.x
-    }
-
-    pub fn get_pos_y(&self) -> f32 {
-        self.player_pos.y
-    }
-
-    pub fn update(&mut self) {
-        let mut input = Vec2::new(0.0, 0.0);
-        if self.input_mask & BTN_UP != 0 {
-            input.y -= 1.0;
+        if self.battle_in_progress() {
+            return false;
         }
-        if self.input_mask & BTN_DOWN != 0 {
-            input.y += 1.0;
+        self.battle = Some(Battle {
+            encounter,
+            turn_no: 0,
+            player_hp: SLIMES[usize::from(self.active_slime)].max_hp,
+            enemy_hp: spec.enemy.max_hp,
+            probabilities: spec.initial_probabilities,
+            outcome: Outcome::Ongoing,
+        });
+        true
+    }
+
+    /// Play one turn. The recorded enemy action is its sampled intent.
+    /// A defeated or captured enemy does not deal damage on that turn.
+    pub fn act(&mut self, action: &str) -> String {
+        let action = match action {
+            "attack" => Action::Attack,
+            "guard" => Action::Guard,
+            "capture" => Action::Capture,
+            _ => return String::new(),
+        };
+        let Some(battle) = self.battle.as_mut() else {
+            return String::new();
+        };
+        if battle.outcome != Outcome::Ongoing
+            || (action == Action::Capture && battle.encounter == 0)
+        {
+            return String::new();
         }
-        if self.input_mask & BTN_LEFT != 0 {
-            input.x -= 1.0;
+
+        let enemy = &ENCOUNTERS[usize::from(battle.encounter)].enemy;
+        let player = &SLIMES[usize::from(self.active_slime)];
+        battle.turn_no += 1;
+        battle.probabilities = advance(ENEMY_TRANSITION, battle.probabilities);
+        let (enemy_state, next_seed) = sample(battle.probabilities, self.seed);
+        self.seed = next_seed;
+        let enemy_action = ENEMY_ACTIONS[enemy_state];
+
+        if action == Action::Attack {
+            battle.enemy_hp = battle
+                .enemy_hp
+                .saturating_sub(damage(player.attack, enemy_action));
         }
-        if self.input_mask & BTN_RIGHT != 0 {
-            input.x += 1.0;
+        if battle.enemy_hp == 0 {
+            battle.outcome = Outcome::Win;
+        } else if action == Action::Capture && battle.enemy_hp <= enemy.max_hp / 2 {
+            if !self.catches.contains(&battle.encounter) {
+                self.catches.push(battle.encounter);
+            }
+            battle.outcome = Outcome::Captured;
+        } else if enemy_action == Action::Attack {
+            battle.player_hp = battle
+                .player_hp
+                .saturating_sub(damage(enemy.attack, action));
+            if battle.player_hp == 0 {
+                battle.outcome = Outcome::Loss;
+            }
         }
-        
-        let tile = self.tile_at(
-            self.player_pos.x + 8.0,
-            self.player_pos.y + 8.0
+
+        serde_json::to_string(&Turn {
+            turn_no: battle.turn_no,
+            encounter: battle.encounter,
+            action,
+            enemy_action,
+            player_hp: battle.player_hp,
+            enemy_hp: battle.enemy_hp,
+            outcome: battle.outcome,
+        })
+        .expect("turn is serializable")
+    }
+
+    /// Return to exploration after the encounter reaches a terminal state.
+    pub fn leave_battle(&mut self) -> bool {
+        if self.battle.is_none() || self.battle_in_progress() {
+            return false;
+        }
+        self.battle = None;
+        true
+    }
+
+    pub fn snapshot(&self) -> String {
+        let battle = self.battle.as_ref();
+        serde_json::to_string(&Snapshot {
+            weather: self.weather,
+            catches: &self.catches,
+            starters: STARTER_IDS,
+            active_slime: self.active_slime,
+            encounter: battle.map(|battle| battle.encounter),
+            turn_no: battle.map_or(0, |battle| battle.turn_no),
+            player_hp: battle.map_or(SLIMES[usize::from(self.active_slime)].max_hp, |battle| {
+                battle.player_hp
+            }),
+            enemy_hp: battle.map_or(0, |battle| battle.enemy_hp),
+            probabilities: battle.map_or([0.0, 0.0], |battle| battle.probabilities),
+            weather_probabilities: self.weather_probabilities,
+            outcome: battle.map_or(Outcome::Idle, |battle| battle.outcome),
+        })
+        .expect("snapshot is serializable")
+    }
+
+    /// Return the enemy chain's stationary distribution in [attack, guard] order.
+    pub fn stationary_probabilities(&self) -> Vec<f64> {
+        stationary(ENEMY_TRANSITION, [0.5, 0.5], 1e-12, 10_000).to_vec()
+    }
+
+    /// Advance from the current weather and retain the probabilities used for the draw.
+    pub fn advance_weather(&mut self) -> u8 {
+        let current = WEATHER_STATES[usize::from(self.weather)];
+        self.weather_probabilities = advance(WEATHER_TRANSITION, current);
+        let (weather, next_seed) = sample(self.weather_probabilities, self.seed);
+        self.seed = next_seed;
+        self.weather = weather as u8;
+        self.weather
+    }
+}
+
+impl Game {
+    fn battle_in_progress(&self) -> bool {
+        self.battle
+            .as_ref()
+            .is_some_and(|battle| battle.outcome == Outcome::Ongoing)
+    }
+}
+
+fn damage(attack: u8, defense: Action) -> u8 {
+    if defense == Action::Guard {
+        attack.div_ceil(2)
+    } else {
+        attack
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CLASSROOM: Transition = [[0.8, 0.3], [0.2, 0.7]];
+    const REFERENCE: Transition = [[0.8, 0.6], [0.2, 0.4]];
+
+    fn assert_distribution(actual: Distribution, expected: Distribution) {
+        for (actual, expected) in actual.into_iter().zip(expected) {
+            assert!((actual - expected).abs() < 1e-12, "{actual} vs {expected}");
+        }
+    }
+
+    #[test]
+    fn advances_reference_distribution() {
+        assert_distribution(advance(REFERENCE, [1.0, 0.0]), [0.8, 0.2]);
+        assert_distribution(advance(REFERENCE, [0.8, 0.2]), [0.76, 0.24]);
+        assert_distribution(advance(CLASSROOM, [0.8, 0.2]), [0.7, 0.3]);
+    }
+
+    #[test]
+    fn reference_stationary_distribution_is_a_fixed_point() {
+        let distribution = stationary(REFERENCE, [0.5, 0.5], 1e-12, 10_000);
+        assert_distribution(distribution, [0.75, 0.25]);
+        assert_distribution(advance(REFERENCE, distribution), distribution);
+
+        let distribution = stationary(CLASSROOM, [0.5, 0.5], 1e-12, 10_000);
+        assert_distribution(distribution, [0.6, 0.4]);
+        assert_distribution(advance(CLASSROOM, distribution), distribution);
+    }
+
+    #[test]
+    fn handles_absorbing_periodic_and_identity_chains() {
+        assert_distribution(
+            stationary([[1.0, 0.5], [0.0, 0.5]], [0.5, 0.5], 1e-12, 10_000),
+            [1.0, 0.0],
         );
 
-        // Gerakan dasar dan inersia lantai es
-        if tile == 2 {
-            if input.norm() > 0.0 {
-                let target = input.normalize().scale(1.6);
-                self.player_vel = self.player_vel.add(
-                    target.sub(self.player_vel).scale(0.1)
-                );
-            }
-        } else {
-            self.player_vel = input.normalize().scale(1.5);
-        }
-
-        // Wind Zone: menambahkan gaya angin
-        if tile == 3 {
-            let wind = Vec2::new(0.0, 0.45);
-
-            self.player_vel = self.player_vel.add(wind);
-
-            // Membatasi kecepatan maksimum
-            let max_speed = 2.2;
-            let speed = self.player_vel.norm();
-
-            if speed > max_speed {
-                self.player_vel = self.player_vel
-                    .normalize()
-                    .scale(max_speed);
-            }
-        }
-
-        let mut next = self.player_pos.add(self.player_vel);
-        if self.hits_wall(next.x, self.player_pos.y) {
-            self.player_vel = self.player_vel.slide_along_wall(Vec2::new(1.0, 0.0));
-            next.x = self.player_pos.x;
-        }
-        if self.hits_wall(next.x, next.y) {
-            self.player_vel = self.player_vel.slide_along_wall(Vec2::new(0.0, 1.0));
-            next.y = self.player_pos.y;
-        }
-        self.player_pos = next;
-        self.update_trainer();
-        self.spotted = trainer_can_see(
-            self.trainer_pos,
-            self.trainer_dir,
-            self.player_pos,
-            72.0,
-            60.0,
+        assert_eq!(
+            stationary([[1.0, 0.0], [0.0, 1.0]], [0.5, 0.5], 1e-12, 10_000),
+            [0.5, 0.5]
         );
-        self.render();
-    }
 
-    fn update_trainer(&mut self) {
-        let p1 = Vec2::new(64.0, 48.0);
-        let p2 = Vec2::new(176.0, 48.0);
-
-        let mut target = if self.trainer_dir.x < 0.0 {
-            p1
-        } else {
-            p2
-        };
-
-        let mut difference = target.sub(self.trainer_pos);
-        let distance = difference.norm();
-
-        if distance < 2.0 {
-            self.trainer_dir = if self.trainer_dir.x < 0.0 {
-                Vec2::new(1.0, 0.0)
-            } else {
-                Vec2::new(-1.0, 0.0)
-            };
-
-            target = if self.trainer_dir.x < 0.0 {
-                p1
-            } else {
-                p2
-            };
-
-            difference = target.sub(self.trainer_pos);
-        }
-
-        let direction = difference.normalize();
-
-        self.trainer_dir = direction;
-
-        let patrol_speed = 0.6;
-        self.trainer_pos = self.trainer_pos.add(
-            self.trainer_dir.scale(patrol_speed)
+        assert_eq!(
+            stationary([[0.0, 1.0], [1.0, 0.0]], [0.5, 0.5], 1e-12, 10_000),
+            [0.5, 0.5]
         );
     }
 
+    #[test]
+    fn sampling_uses_the_distribution_and_threads_the_seed() {
+        assert_eq!(sample([0.2, 0.8], 0), (1, 1_013_904_223));
+        assert_eq!(sample([0.8, 0.2], 0), (0, 1_013_904_223));
 
-    fn tile_at(&self, px: f32, py: f32) -> u8 {
-        let tx = (px.floor() as i32).div_euclid(16).clamp(0, 14) as usize;
-        let ty = (py.floor() as i32).div_euclid(16).clamp(0, 9) as usize;
-        MAP[ty][tx]
+        let (_, seed) = sample([0.0, 1.0], 0);
+        assert_eq!(sample([1.0, 0.0], seed), (0, 1_196_435_762));
     }
-
-    fn is_solid(&self, px: f32, py: f32) -> bool {
-        self.tile_at(px, py) == 1
-    }
-
-    fn hits_wall(&self, x: f32, y: f32) -> bool {
-        let min_x = x + 2.0;
-        let max_x = x + 13.9;
-        let min_y = y + 2.0;
-        let max_y = y + 13.9;
-        self.is_solid(min_x, min_y)
-            || self.is_solid(max_x, min_y)
-            || self.is_solid(min_x, max_y)
-            || self.is_solid(max_x, max_y)
-    }
-
-    fn draw_rect(&mut self, x: i32, y: i32, w: i32, h: i32, rgba: [u8; 4]) {
-        for dy in 0..h {
-            for dx in 0..w {
-                let (px, py) = (x + dx, y + dy);
-                if px >= 0 && px < WIDTH as i32 && py >= 0 && py < HEIGHT as i32 {
-                    let idx = ((py as usize) * WIDTH + (px as usize)) * 4;
-                    self.buffer[idx..idx + 4].copy_from_slice(&rgba);
-                }
-            }
-        }
-    }
-
-fn draw_mochi(&mut self, x: i32, y: i32) {
-        // 1=Outline coklat, 2=Putih mochi, 3=Pink pipi/telinga, 4=Mata/mulut, 5=Lonceng emas
-        const SPRITE: [[u8; 16]; 16] = [
-            [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0],
-            [0, 1, 3, 2, 1, 0, 0, 0, 0, 0, 0, 1, 2, 3, 1, 0],
-            [0, 1, 3, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 3, 1, 0],
-            [0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0],
-            [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1],
-            [1, 2, 2, 2, 4, 4, 2, 2, 2, 2, 4, 4, 2, 2, 2, 1],
-            [1, 2, 2, 2, 4, 4, 2, 2, 2, 2, 4, 4, 2, 2, 2, 1],
-            [1, 2, 3, 3, 2, 2, 2, 3, 3, 2, 2, 2, 3, 3, 2, 1],
-            [0, 1, 2, 2, 2, 2, 4, 2, 2, 4, 2, 2, 2, 2, 1, 0],
-            [0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0],
-            [0, 0, 0, 1, 3, 3, 3, 5, 5, 3, 3, 3, 1, 0, 0, 0],
-            [0, 0, 1, 2, 2, 2, 2, 5, 5, 2, 2, 2, 2, 1, 0, 0],
-            [0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 0],
-            [0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 0],
-            [0, 0, 0, 1, 2, 2, 1, 0, 0, 1, 2, 2, 1, 0, 0, 0],
-            [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
-        ];
-        for (dy, row) in SPRITE.iter().enumerate() {
-            for (dx, &px) in row.iter().enumerate() {
-                let rgba = match px {
-                    1 => [74, 55, 62, 255],
-                    2 => [255, 252, 253, 255],
-                    3 => [255, 168, 198, 255],
-                    4 => [52, 38, 45, 255],
-                    5 => [255, 214, 102, 255],
-                    _ => continue,
-                };
-                self.draw_rect(x + dx as i32, y + dy as i32, 1, 1, rgba);
-            }
-        }
-    }
-
-    fn draw_corgi(&mut self, x: i32, y: i32) {
-        // 1=Outline, 2=Bulu oranye corgi, 3=Putih dada/moncong, 4=Mata/hidung, 5=Pink telinga/lidah
-        const SPRITE: [[u8; 16]; 16] = [
-            [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0],
-            [1, 2, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5, 2, 1],
-            [1, 2, 5, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 5, 2, 1],
-            [0, 1, 2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 1, 0],
-            [1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 2, 1],
-            [1, 2, 2, 2, 4, 2, 3, 3, 3, 3, 2, 4, 2, 2, 2, 1],
-            [1, 2, 2, 2, 2, 3, 3, 4, 4, 3, 3, 2, 2, 2, 2, 1],
-            [0, 1, 2, 2, 3, 3, 3, 5, 5, 3, 3, 3, 2, 2, 1, 0],
-            [0, 0, 1, 1, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 0, 0],
-            [0, 0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1, 0, 0],
-            [0, 0, 1, 2, 2, 3, 3, 3, 3, 3, 3, 2, 2, 1, 0, 0],
-            [0, 0, 1, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 1, 0, 0],
-            [0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 0],
-            [0, 0, 0, 1, 3, 3, 1, 0, 0, 1, 3, 3, 1, 0, 0, 0],
-            [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        ];
-        for (dy, row) in SPRITE.iter().enumerate() {
-            for (dx, &px) in row.iter().enumerate() {
-                let rgba = match px {
-                    1 => [74, 50, 35, 255],
-                    2 => [245, 166, 78, 255],
-                    3 => [255, 250, 244, 255],
-                    4 => [45, 34, 30, 255],
-                    5 => [255, 148, 175, 255],
-                    _ => continue,
-                };
-                self.draw_rect(x + dx as i32, y + dy as i32, 1, 1, rgba);
-            }
-        }
-    }
-
-    fn draw_vector_line(&mut self, start: Vec2, vec: Vec2, rgba: [u8; 4]) {
-        let steps = vec.norm().ceil() as i32;
-        if steps <= 0 {
-            return;
-        }
-        for i in 0..=steps {
-            let t = i as f32 / steps as f32;
-            let p = start.add(vec.scale(t));
-            self.draw_rect(p.x.round() as i32, p.y.round() as i32, 1, 1, rgba);
-        }
-    }
-
-    fn render(&mut self) {
-        // Palet warna pastel untuk kafe mochi
-        for ty in 0..10 {
-            for tx in 0..15 {
-                let c = match MAP[ty][tx] {
-                    1 => [244, 162, 184, 255], // Dinding pink stroberi
-                    2 => [189, 224, 254, 255], // Lantai es biru pastel
-                    3 => [216, 187, 255, 255], // Zona spesial ungu lavender (jika ada)
-                    _ => [255, 248, 231, 255], // Lantai kafe krem
-                };
-                self.draw_rect(tx as i32 * 16, ty as i32 * 16, 16, 16, c);
-            }
-        }
-
-        // Gambar corgi penjaga & garis vektor arah hadap
-        let (tx, ty) = (self.trainer_pos.x as i32, self.trainer_pos.y as i32);
-        self.draw_corgi(tx, ty);
-        let c_center = Vec2::new(self.trainer_pos.x + 8.0, self.trainer_pos.y + 8.0);
-        let los_vec = self.trainer_dir.normalize().scale(22.0);
-        let los_color = if self.spotted {
-            [253, 64, 82, 255]
-        } else {
-            [255, 183, 3, 255]
-        };
-        self.draw_vector_line(c_center, los_vec, los_color);
-
-        if self.spotted {
-            self.draw_rect(tx + 6, ty - 12, 4, 8, [235, 64, 82, 255]);
-            self.draw_rect(tx + 6, ty - 2, 4, 2, [235, 64, 82, 255]);
-        }
-
-        // Gambar kucing mochi & garis vektor kecepatan gerak
-        self.draw_mochi(self.player_pos.x as i32, self.player_pos.y as i32);
-        if self.player_vel.norm() > 0.05 {
-            let p_center = Vec2::new(self.player_pos.x + 8.0, self.player_pos.y + 8.0);
-            self.draw_vector_line(p_center, self.player_vel.scale(8.0), [235, 90, 145, 255]);
-        }
-    }
-} 
+}
