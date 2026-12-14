@@ -3,235 +3,437 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mochi Cat Delivery</title>
+  <title>Mochi Cat Delivery - Cozy Winter Village</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
-    
-* {
-  box-sizing: border-box;
-  user-select: none;
-}
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
 
-input {
-  user-select: text;
-}
+    input {
+      user-select: text;
+    }
 
-:root {
-  --pink: #f5b8c8;
-  --pink-dark: #d982a0;
-  --cream: #fff8ed;
-  --mint: #c8e6d0;
-  --mint-dark: #8fbea0;
-  --blue: #b9e4f5;
-  --brown: #72545b;
-  --text: #634d55;
-}
+    :root {
+      --navy: #334863;
+      --panel-bg: #fffdf9;
+      --border-cozy: #c4d5e6;
+      --pink-mochi: #f28aa8;
+      --pink-deep: #c95778;
+      --gold: #f2b43b;
+      --mint: #cce8db;
+      --mint-dark: #7aa392;
+      --font-display: 'Fredoka', 'Nunito', 'Comic Sans MS', sans-serif;
+      --font-body: 'Nunito', 'Comic Sans MS', sans-serif;
+    }
 
-body {
-  margin: 0;
-  background: var(--cream);
-  color: var(--text);
-  font-family: monospace;
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  overflow: hidden;
-  touch-action: none;
-}
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #f4f8fd 0%, #d4e3f2 100%);
+      color: var(--navy);
+      font-family: var(--font-body);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: none;
+    }
 
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  background: #f9dce4;
-  border-bottom: 3px solid var(--pink);
-  font-size: 12px;
-  color: var(--brown);
-}
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 16px;
+      background: linear-gradient(180deg, #ffffff 0%, #eaf2fa 100%);
+      border-bottom: 3px solid var(--border-cozy);
+      box-shadow: 0 2px 10px rgba(51, 72, 99, 0.1);
+      font-size: 13.5px;
+      color: var(--navy);
+    }
 
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 2px solid var(--border-cozy);
+      border-radius: 16px;
+      padding: 6px 14px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14.5px;
+      letter-spacing: 0.3px;
+      box-shadow: 0 2px 0 #c9d9e8;
+    }
 
-#btn-save {
-  padding: 9px 13px;
-  border-radius: 10px;
-  border: 2px solid var(--pink-dark);
-  background: var(--pink);
-  color: var(--brown);
-  font-weight: bold;
-  cursor: pointer;
-  font-family: monospace;
-}
+    .stats-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 2px solid var(--border-cozy);
+      border-radius: 16px;
+      padding: 6px 14px;
+      font-weight: 800;
+      box-shadow: 0 2px 0 #c9d9e8;
+    }
 
-#btn-save:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
-.screen {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 12px;
-  min-height: 0;
-  gap: 12px;
-}
+    .alert-pill {
+      background: #fff7e2;
+      border: 2px solid #e6b856;
+      color: #7d5212;
+      border-radius: 16px;
+      padding: 6px 13px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 12.5px;
+      letter-spacing: 0.2px;
+      transition: all 0.15s ease;
+    }
 
-canvas {
-  width: 100%;
-  max-width: 720px;
-  max-height: 100%;
-  aspect-ratio: 3/2;
-  image-rendering: pixelated;
-  border: 5px solid var(--pink);
-  border-radius: 14px;
-  background: var(--mint);
-  box-shadow: 0 5px 0 #e9c5ce;
-}
+    .alert-pill.danger {
+      background: #ffe0e8;
+      border-color: #e05372;
+      color: #9e1c3a;
+      animation: pulseWarn 0.55s infinite alternate;
+    }
 
-#hud {
-  font-size: 12px;
-  color: var(--brown);
-  text-align: center;
-  line-height: 1.6;
-  padding: 8px 14px;
-  background: #fce8ed;
-  border: 2px solid #f3c4d2;
-  border-radius: 10px;
-  max-width: 95%;
-}
+    @keyframes pulseWarn {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
 
-.controls {
-  display: none;
-  height: 34dvh;
-  padding: 12px 24px;
-  justify-content: space-between;
-  align-items: center;
-  background: #f9dce4;
-}
+    #btn-briefing {
+      padding: 7px 12px;
+      border-radius: 14px;
+      border: 2px solid #8eb1d1;
+      background: linear-gradient(180deg, #f0f7ff 0%, #d6e7f7 100%);
+      color: #284666;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: var(--font-body);
+      box-shadow: 0 3px 0 #8eb1d1;
+    }
 
-@media (pointer: coarse) {
-  .controls {
-    display: flex;
-  }
-}
+    #btn-save {
+      padding: 7px 14px;
+      border-radius: 14px;
+      border: 2px solid #6b9c87;
+      background: linear-gradient(180deg, #e0f6ec 0%, #bce3d0 100%);
+      color: #214a38;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: var(--font-body);
+      box-shadow: 0 3px 0 #6b9c87;
+    }
 
-.dpad {
-  display: grid;
-  grid-template-columns: repeat(3, 48px);
-  grid-template-rows: repeat(3, 48px);
-  gap: 4px;
-}
+    #btn-save:active:not(:disabled), #btn-briefing:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
 
-.btn {
-  background: var(--mint);
-  border: 2px solid var(--mint-dark);
-  border-radius: 12px;
-  color: var(--brown);
-  font-size: 18px;
-  touch-action: none;
-}
+    #btn-save:disabled, #btn-briefing:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
 
-.btn:active {
-  background: var(--pink);
-}
+    .screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 10px 14px;
+      min-height: 0;
+      gap: 8px;
+    }
 
-#login-box {
-  position: fixed;
-  inset: 0;
-  background: var(--cream);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  z-index: 10;
-  padding: 16px;
-}
+    canvas {
+      width: 100%;
+      max-width: 790px;
+      max-height: 100%;
+      aspect-ratio: 3/2;
+      border: 5px solid #b5cbe0;
+      outline: 3px solid #ffffff;
+      border-radius: 24px;
+      background: #dce8f5;
+      box-shadow: 0 9px 0 #9bb5cf, 0 18px 34px rgba(51, 72, 99, 0.2);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
 
-#login-box h3 {
-  color: var(--pink-dark);
-  font-size: 24px;
-  text-align: center;
-  margin-bottom: 4px;
-}
+    canvas.spotted-alert {
+      border-color: #e6607e;
+      box-shadow: 0 9px 0 #c24662, 0 0 28px rgba(230, 96, 126, 0.45);
+    }
 
-#login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: center;
-  background: white;
-  padding: 24px;
-  border: 3px solid #f3c4d2;
-  border-radius: 18px;
-  box-shadow: 0 5px 0 #ead0d6;
-}
+    #hud {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--navy);
+      text-align: center;
+      padding: 7px 20px;
+      background: var(--panel-bg);
+      border: 2px solid var(--border-cozy);
+      border-radius: 999px;
+      box-shadow: 0 3px 0 #c9d9e8;
+      margin: 0;
+    }
 
-#login-form input,
-#login-form button {
-  width: 240px;
-  padding: 11px;
-  border-radius: 9px;
-  border: 2px solid #ead4da;
-  font-family: monospace;
-}
+    #hud.hud-spotted {
+      background: #ffe3ea;
+      border-color: #e05372;
+      color: #9e1c3a;
+    }
 
-#login-form input {
-  background: #fffaf8;
-  color: var(--brown);
-}
+    #hud.hud-success {
+      background: #e3f9ec;
+      border-color: #54b07a;
+      color: #1f633b;
+    }
 
-#login-form button {
-  background: var(--pink);
-  color: var(--brown);
-  font-weight: bold;
-  border-color: var(--pink-dark);
-  cursor: pointer;
-}
+    .overlay-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(226, 238, 250, 0.9);
+      backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      z-index: 20;
+      padding: 16px;
+    }
 
-#login-error {
-  color: #d45c79;
-  font-size: 12px;
-  max-width: 280px;
-  text-align: center;
-  min-height: 16px;
-}
+    .modal-card {
+      background: #ffffff;
+      border: 3px solid #b5cbe0;
+      border-radius: 26px;
+      padding: 26px 28px;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 0 8px 0 #9bb5cf, 0 18px 34px rgba(51, 72, 99, 0.16);
+      text-align: center;
+    }
 
-#save-msg {
-  color: #6d9e7d;
-  font-size: 12px;
-}
+    .modal-card.gameover-card {
+      border-color: #e6738e;
+      box-shadow: 0 8px 0 #c9516e, 0 18px 34px rgba(185, 55, 86, 0.25);
+    }
+
+    .modal-card h3 {
+      margin: 0 0 8px 0;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 23px;
+      letter-spacing: 0.3px;
+      color: #29415c;
+    }
+
+    .gameover-card h3 {
+      color: #b82848;
+      font-size: 24px;
+    }
+
+    .modal-subtitle {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #58728f;
+      margin: 0 0 16px 0;
+      line-height: 1.55;
+    }
+
+    #login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    #login-form input,
+    .primary-btn {
+      width: 100%;
+      max-width: 280px;
+      padding: 11px 16px;
+      border-radius: 14px;
+      border: 2px solid #c5d8e8;
+      font-size: 14px;
+    }
+
+    #login-form input {
+      background: #f7fbff;
+      color: var(--navy);
+      font-family: var(--font-body);
+      font-weight: 700;
+      outline: none;
+    }
+
+    #login-form input:focus {
+      border-color: #6b9ec9;
+    }
+
+    .primary-btn {
+      background: linear-gradient(180deg, #ff9eb5 0%, #eb7392 100%);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.3px;
+      border-color: #c95372;
+      box-shadow: 0 4px 0 #c95372;
+      cursor: pointer;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+    }
+
+    .primary-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #c95372;
+    }
+
+    .mission-target-box {
+      background: #fff7fa;
+      border: 2px dashed #e68aa5;
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .mission-target-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #b84b6b;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .mission-target-dest {
+      font-family: var(--font-display);
+      font-size: 16.5px;
+      font-weight: 700;
+      color: #283f59;
+    }
+
+    #login-error {
+      color: #c93b5b;
+      font-size: 12.5px;
+      font-weight: 800;
+      min-height: 16px;
+      margin: 8px 0 0 0;
+    }
+
+    #save-msg {
+      color: #236b43;
+      font-weight: 800;
+      font-size: 12.5px;
+    }
+
+    .controls {
+      display: none;
+      height: 28dvh;
+      padding: 10px 24px;
+      justify-content: space-between;
+      align-items: center;
+      background: #e5eff9;
+      border-top: 3px solid var(--border-cozy);
+    }
+
+    @media (pointer: coarse) {
+      .controls {
+        display: flex;
+      }
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 48px);
+      grid-template-rows: repeat(3, 48px);
+      gap: 4px;
+    }
+
+    .btn {
+      background: var(--mint);
+      border: 2px solid var(--mint-dark);
+      border-radius: 14px;
+      color: var(--navy);
+      font-family: var(--font-display);
+      font-size: 18px;
+      box-shadow: 0 3px 0 var(--mint-dark);
+      touch-action: none;
+    }
   </style>
 </head>
 <body>
-  <div id="login-box">
-    <h3> 🐱 Mochi Cat Delivery 🐱</h3>
-    <form id="login-form">
-      <input id="uname" placeholder="Nama pengguna / NIM" autocomplete="username" required />
-      <input id="upass" type="password" placeholder="Kata sandi akun uji" autocomplete="current-password" required />
-      <button id="btn-go" type="submit" style="background:#f28bb5;color:#634d55;font-weight:bold;cursor:pointer;">Login dan Muat Progres</button>
-    </form>
-    <p id="login-error"></p>
+  <!-- Modal 1: Login -->
+  <div id="login-box" class="overlay-modal">
+    <div class="modal-card">
+      <h3>🍡 MOCHI CAT DELIVERY ❄️</h3>
+      <p class="modal-subtitle">Bantu Mochi mengantar mochi dari <strong>Toko Mochi</strong> ke rumah warga desa musim dingin!</p>
+      <form id="login-form">
+        <input id="uname" placeholder="Nama pengguna / NIM" autocomplete="username" required />
+        <input id="upass" type="password" placeholder="Kata sandi akun uji" autocomplete="current-password" required />
+        <button id="btn-go" class="primary-btn" type="submit">Masuk ke Toko Mochi</button>
+      </form>
+      <p id="login-error"></p>
+    </div>
+  </div>
+
+  <!-- Modal 2: Briefing Misi Sebelum Permainan Dimulai -->
+  <div id="briefing-box" class="overlay-modal" style="display:none;">
+    <div class="modal-card">
+      <h3>🏪 PESANAN BARU DI TOKO MOCHI!</h3>
+      <p class="modal-subtitle">Mochi berangkat dari <strong>Toko Mochi (Pojok Kanan Atas)</strong> membawa pesanan.</p>
+      <div class="mission-target-box">
+        <div class="mission-target-title">🎯 Tujuan Pengantaran Sekarang:</div>
+        <div class="mission-target-dest" id="briefing-dest">Rumah #2 (Sisi Timur)</div>
+        <div style="font-size:12.5px; font-weight:700; color:#5c7691; margin-top:4px;" id="briefing-item">Pesanan: Paket Mochi Stroberi 🍓</div>
+      </div>
+      <button id="btn-start-mission" class="primary-btn" type="button">🚀 Berangkat Antar Paket!</button>
+    </div>
+  </div>
+
+  <!-- Modal 3: Game Over Saat Ketangkap Corgi -->
+  <div id="gameover-box" class="overlay-modal" style="display:none;">
+    <div class="modal-card gameover-card">
+      <div style="font-size:40px; margin-bottom:4px;">🐶🚨🐱</div>
+      <h3>GAME OVER — KETANGKAP CORGI!</h3>
+      <p class="modal-subtitle" id="gameover-summary">Mochi ketahuan penjaga Corgi saat mengantarkan paket!</p>
+      <div class="mission-target-box" style="text-align:center; background:#fff5f7;">
+        <div class="mission-target-title">📦 Hasil Pengantaran Ronde Ini</div>
+        <div class="mission-target-dest" id="gameover-score">0 Paket Terkirim</div>
+      </div>
+      <button id="btn-restart-shop" class="primary-btn" type="button">🏪 Ulang dari Toko Mochi</button>
+    </div>
   </div>
 
   <div class="topbar">
-    <span id="status">Belum login</span>
+    <div class="brand-pill">🍡 MOCHI CAT DELIVERY ❄️</div>
+    <div class="stats-pill" id="status">Belum login</div>
     <div class="topbar-right">
+      <div class="alert-pill" id="corgi-badge">⚠️ WASPADA CORGI! 🐾</div>
+      <button id="btn-briefing" type="button" disabled>📋 Info Misi</button>
       <span id="save-msg"></span>
-      <button id="btn-save" disabled>💾 Simpan ke SQLite</button>
+      <button id="btn-save" disabled>💾 Simpan</button>
     </div>
   </div>
+
   <div class="screen">
-    <canvas id="gba" width="240" height="160"></canvas>
-    <p id="hud">🐾 Login untuk mulai bermain!</p>
+    <canvas id="gba" width="720" height="480"></canvas>
+    <p id="hud">❄️ Login untuk berangkat dari Toko Mochi!</p>
   </div>
+
   <div class="controls">
     <div class="dpad">
       <div></div><button class="btn" data-bit="1" type="button">▲</button><div></div>
@@ -239,189 +441,3 @@ canvas {
       <div></div><button class="btn" data-bit="2" type="button">▼</button><div></div>
     </div>
   </div>
-
-  <script type="module">
-    const loginForm = document.getElementById('login-form');
-    const loginBox = document.getElementById('login-box');
-    const loginErr = document.getElementById('login-error');
-    const statusEl = document.getElementById('status');
-    const hudEl = document.getElementById('hud');
-    const saveMsgEl = document.getElementById('save-msg');
-    const loginBtn = document.getElementById('btn-go');
-    const saveBtn = document.getElementById('btn-save');
-    const unameInput = document.getElementById('uname');
-    const upassInput = document.getElementById('upass');
-
-    let engine = null;
-    let animId = null;
-    let mask = 0;
-
-    let corgiSpotted = 0;
-    let previousSpotted = false;
-
-    const keys = {
-      ArrowUp: 1, KeyW: 1,
-      ArrowDown: 2, KeyS: 2,
-      ArrowLeft: 4, KeyA: 4,
-      ArrowRight: 8, KeyD: 8,
-    };
-
-    window.addEventListener('keydown', (e) => {
-      if (!engine) return;
-      if (keys[e.code]) {
-        e.preventDefault();
-        mask |= keys[e.code];
-      }
-    });
-    window.addEventListener('keyup', (e) => {
-      if (keys[e.code]) {
-        mask &= ~keys[e.code];
-      }
-    });
-    window.addEventListener('blur', () => {
-      mask = 0;
-    });
-
-    document.querySelectorAll('[data-bit]').forEach((btn) => {
-      const bit = Number(btn.dataset.bit);
-      const release = () => { mask &= ~bit; };
-      btn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        mask |= bit;
-      });
-      btn.addEventListener('pointerup', release);
-      btn.addEventListener('pointercancel', release);
-      btn.addEventListener('pointerleave', release);
-    });
-
-    loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (loginBtn.disabled) return;
-      loginBtn.disabled = true;
-      loginErr.textContent = '';
-
-      try {
-        const resp = await fetch('/api/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            username: unameInput.value.trim(),
-            password: upassInput.value,
-          }),
-        });
-        const data = await resp.json();
-        if (!resp.ok) {
-          loginErr.textContent = data.error || 'Login gagal.';
-          return;
-        }
-
-        let wasmMod;
-        try {
-          wasmMod = await import('./pkg/game_wasm.js');
-        } catch (impErr) {
-          loginErr.textContent = 'WASM belum dikompilasi. Jalankan: cd game_wasm && wasm-pack build --target web --out-dir ../public/pkg';
-          console.error(impErr);
-          return;
-        }
-
-        const wasm = await wasmMod.default();
-        engine = new wasmMod.GameEngine(data.pos_x, data.pos_y);
-        const userId = data.user_id;
-        corgiSpotted = data.corgi_spotted ?? 0;
-        previousSpotted = false;
-        upassInput.value = '';
-        saveMsgEl.textContent = '';
-
-        loginBox.style.display = 'none';
-        saveBtn.disabled = false;
-        statusEl.textContent = `ID pengguna: ${userId}`;
-
-        const ctx = document.getElementById('gba').getContext('2d');
-
-        function loop() {
-          try {
-            engine.set_input(mask);
-            engine.update();
-            const px = new Uint8ClampedArray(wasm.memory.buffer, engine.get_buffer_ptr(), 240 * 160 * 4);
-            ctx.putImageData(new ImageData(px, 240, 160), 0, 0);
-            const posText = `(${engine.get_pos_x().toFixed(1)}, ${engine.get_pos_y().toFixed(1)})`;
-            statusEl.textContent = `ID pengguna: ${userId} | Posisi: ${posText}`;
-            const spotted = engine.is_spotted();
-
-            if (spotted && !previousSpotted) {
-              corgiSpotted++;
-            }
-
-            previousSpotted = spotted;
-
-            hudEl.style.color = spotted ? '#f7768e' : '#a9b1d6';
-            hudEl.textContent = spotted
-              ? `🐶 Meow! Ketahuan Corgi! | Total tertangkap: ${corgiSpotted}`
-              : `🐾 Total tertangkap Corgi: ${corgiSpotted} | WASD untuk bergerak`;
-            animId = requestAnimationFrame(loop);
-          } catch (err) {
-            hudEl.style.color = '#f7768e';
-            hudEl.textContent = 'Eksekusi WASM terhenti. Periksa konsol peramban dan jalankan cargo test untuk memeriksa fungsi todo!() di game_wasm/src/linalg.rs.';
-            console.error(err);
-            if (animId) cancelAnimationFrame(animId);
-          }
-        }
-
-        animId = requestAnimationFrame(loop);
-      } catch (err) {
-        loginErr.textContent = `Terjadi kesalahan: ${err.message}`;
-        console.error(err);
-      } finally {
-        loginBtn.disabled = false;
-      }
-    });
-
-    saveBtn.addEventListener('click', async () => {
-      if (!engine || saveBtn.disabled) return;
-      saveBtn.disabled = true;
-      saveMsgEl.textContent = 'Menyimpan...';
-      try {
-        const resp = await fetch('/api/save', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            pos_x: engine.get_pos_x(),
-            pos_y: engine.get_pos_y(),
-            corgi_spotted: corgiSpotted,
-          }),
-        });
-        if (resp.status === 401) {
-          cancelAnimationFrame(animId);
-          engine = null;
-          mask = 0;
-          loginBox.style.display = '';
-          statusEl.textContent = 'Belum login';
-          saveMsgEl.textContent = '';
-          loginErr.textContent = 'Sesi berakhir. Silakan login kembali.';
-          upassInput.focus();
-          return;
-        }
-        if (!resp.ok) {
-          const data = await resp.json().catch(() => ({}));
-          saveMsgEl.style.color = '#f7768e';
-          saveMsgEl.textContent = data.error || 'Gagal menyimpan progres.';
-          return;
-        }
-        saveMsgEl.style.color = '#9ece6a';
-        saveMsgEl.textContent = 'Progres tersimpan di game.db.';
-        setTimeout(() => {
-          if (saveMsgEl.textContent === 'Progres tersimpan di game.db.') {
-            saveMsgEl.textContent = '';
-          }
-        }, 2500);
-      } catch (err) {
-        saveMsgEl.style.color = '#f7768e';
-        saveMsgEl.textContent = 'Gagal terhubung ke server.';
-        console.error(err);
-      } finally {
-        saveBtn.disabled = !engine;
-      }
-    });
-  </script>
-</body>
-</html>
