@@ -11,21 +11,21 @@ const BTN_DOWN: u8 = 1 << 1;
 const BTN_LEFT: u8 = 1 << 2;
 const BTN_RIGHT: u8 = 1 << 3;
 
-// 0 = Lantai kafe
-// 1 = Meja, counter, dan dinding
-// 2 = Lantai es licin
-// 3 = Wind Zone (kipas angin)
+// 0 = Jalur salju / teras Toko Mochi
+// 1 = Dinding Toko Mochi, rumah warga, dan hutan cemara
+// 2 = Kolam es licin
+// 3 = Zona badai angin (mendorong ke selatan)
 
 const MAP: [[u8; 15]; 10] = [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 1],
-    [1, 0, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 1],
-    [1, 0, 1, 1, 0, 0, 0, 0, 3, 3, 0, 1, 1, 0, 1],
-    [1, 2, 1, 1, 0, 0, 0, 2, 2, 2, 0, 1, 1, 0, 1],
-    [1, 2, 0, 0, 0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 0, 1],
-    [1, 0, 0, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 1, 1, 1, 1],
+    [1, 0, 1, 1, 0, 3, 3, 2, 2, 2, 0, 0, 0, 0, 1],
+    [1, 0, 1, 1, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 3, 3, 0, 0, 1, 1, 0, 1],
+    [1, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 1, 1, 0, 1],
+    [1, 0, 1, 1, 0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 1, 1, 0, 0, 2, 0, 1, 1, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 2, 0, 1, 1, 0, 0, 0, 0, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
 ];
 
@@ -37,13 +37,111 @@ pub struct SaveState {
     pub map_id: String,
 }
 
+struct Guard {
+    pos: Vec2,
+    dir: Vec2,
+    waypoints: Vec<Vec2>,
+    target_idx: usize,
+    speed: f32,
+    pause_ticks: u8,
+    spotted: bool,
+}
+
+impl Guard {
+    fn new(waypoints: Vec<Vec2>, speed: f32) -> Self {
+        let pos = waypoints[0];
+        let dir = if waypoints.len() > 1 {
+            waypoints[1].sub(pos).normalize()
+        } else {
+            Vec2::new(-1.0, 0.0)
+        };
+        Self {
+            pos,
+            dir,
+            waypoints,
+            target_idx: 1,
+            speed,
+            pause_ticks: 0,
+            spotted: false,
+        }
+    }
+
+    fn reset(&mut self) {
+        self.pos = self.waypoints[0];
+        self.target_idx = 1 % self.waypoints.len();
+        self.dir = self.waypoints[self.target_idx].sub(self.pos).normalize();
+        self.pause_ticks = 0;
+        self.spotted = false;
+    }
+
+    fn update_patrol(&mut self) {
+        if self.waypoints.len() < 2 {
+            return;
+        }
+        if self.pause_ticks > 0 {
+            self.pause_ticks -= 1;
+            return;
+        }
+
+        let target = self.waypoints[self.target_idx];
+        let diff = target.sub(self.pos);
+        let dist = diff.norm();
+
+        if dist <= self.speed {
+            self.pos = target;
+            self.target_idx = (self.target_idx + 1) % self.waypoints.len();
+            let next_target = self.waypoints[self.target_idx];
+            let next_diff = next_target.sub(self.pos);
+            if next_diff.norm() > 0.001 {
+                self.dir = next_diff.normalize();
+            }
+            self.pause_ticks = 22;
+            return;
+        }
+
+        self.dir = diff.normalize();
+        self.pos = self.pos.add(self.dir.scale(self.speed));
+    }
+}
+
+fn create_default_guards() -> [Guard; 2] {
+    // Penjaga 1: Patroli keliling sektor Utara, Barat, Tengah, hingga Selatan-Barat
+    let guard_1 = Guard::new(
+        vec![
+            Vec2::new(112.0, 16.0),
+            Vec2::new(16.0, 16.0),
+            Vec2::new(16.0, 64.0),
+            Vec2::new(64.0, 64.0),
+            Vec2::new(64.0, 128.0),
+            Vec2::new(16.0, 128.0),
+            Vec2::new(16.0, 64.0),
+            Vec2::new(16.0, 16.0),
+        ],
+        0.26,
+    );
+
+    // Penjaga 2: Patroli keliling sektor Timur & Tenggara di sekitar Rumah #2 dan #4
+    let guard_2 = Guard::new(
+        vec![
+            Vec2::new(160.0, 48.0),
+            Vec2::new(160.0, 96.0),
+            Vec2::new(208.0, 96.0),
+            Vec2::new(208.0, 128.0),
+            Vec2::new(160.0, 128.0),
+            Vec2::new(160.0, 48.0),
+        ],
+        0.26,
+    );
+
+    [guard_1, guard_2]
+}
+
 #[wasm_bindgen]
 pub struct GameEngine {
     buffer: Vec<u8>,
     player_pos: Vec2,
     player_vel: Vec2,
-    trainer_pos: Vec2,
-    trainer_dir: Vec2,
+    guards: [Guard; 2],
     spotted: bool,
     input_mask: u8,
 }
@@ -56,13 +154,29 @@ impl GameEngine {
             buffer: vec![0; WIDTH * HEIGHT * 4],
             player_pos: Vec2::new(pos_x, pos_y),
             player_vel: Vec2::new(0.0, 0.0),
-            trainer_pos: Vec2::new(176.0, 48.0),
-            trainer_dir: Vec2::new(-1.0, 0.0),
+            guards: create_default_guards(),
             spotted: false,
             input_mask: 0,
         };
         engine.render();
         engine
+    }
+
+    pub fn set_pos(&mut self, x: f32, y: f32) {
+        self.player_pos = Vec2::new(x, y);
+        self.player_vel = Vec2::new(0.0, 0.0);
+        self.render();
+    }
+
+    pub fn reset_to_shop(&mut self, shop_x: f32, shop_y: f32) {
+        self.player_pos = Vec2::new(shop_x, shop_y);
+        self.player_vel = Vec2::new(0.0, 0.0);
+        self.input_mask = 0;
+        self.spotted = false;
+        for guard in &mut self.guards {
+            guard.reset();
+        }
+        self.render();
     }
 
     pub fn set_input(&mut self, mask: u8) {
@@ -99,101 +213,76 @@ impl GameEngine {
         if self.input_mask & BTN_RIGHT != 0 {
             input.x += 1.0;
         }
-        
-        let tile = self.tile_at(
-            self.player_pos.x + 8.0,
-            self.player_pos.y + 8.0
-        );
 
-        // Gerakan dasar dan inersia lantai es
+        let tile = self.tile_at(self.player_pos.x + 8.0, self.player_pos.y + 8.0);
+
+        // Gerakan dasar dan inersia lantai es licin
         if tile == 2 {
             if input.norm() > 0.0 {
                 let target = input.normalize().scale(1.6);
-                self.player_vel = self.player_vel.add(
-                    target.sub(self.player_vel).scale(0.1)
-                );
+                self.player_vel = self.player_vel.add(target.sub(self.player_vel).scale(0.1));
             }
         } else {
-            self.player_vel = input.normalize().scale(1.5);
+            self.player_vel = input.normalize().scale(1.55);
         }
 
-        // Wind Zone: menambahkan gaya angin
+        // Wind Zone: menambahkan gaya angin ke selatan
         if tile == 3 {
             let wind = Vec2::new(0.0, 0.45);
-
             self.player_vel = self.player_vel.add(wind);
 
-            // Membatasi kecepatan maksimum
             let max_speed = 2.2;
             let speed = self.player_vel.norm();
-
             if speed > max_speed {
-                self.player_vel = self.player_vel
-                    .normalize()
-                    .scale(max_speed);
+                self.player_vel = self.player_vel.normalize().scale(max_speed);
             }
         }
 
         let mut next = self.player_pos.add(self.player_vel);
+
+        // Gerak sumbu-X dengan corner-assist agar tidak nyangkut di sudut bangunan
         if self.hits_wall(next.x, self.player_pos.y) {
+            if !self.hits_wall(next.x, self.player_pos.y - 3.5) {
+                self.player_pos.y -= 0.9;
+            } else if !self.hits_wall(next.x, self.player_pos.y + 3.5) {
+                self.player_pos.y += 0.9;
+            }
             self.player_vel = self.player_vel.slide_along_wall(Vec2::new(1.0, 0.0));
             next.x = self.player_pos.x;
         }
+
+        // Gerak sumbu-Y dengan corner-assist agar tidak nyangkut di sudut bangunan
         if self.hits_wall(next.x, next.y) {
+            if !self.hits_wall(next.x - 3.5, next.y) {
+                next.x -= 0.9;
+            } else if !self.hits_wall(next.x + 3.5, next.y) {
+                next.x += 0.9;
+            }
             self.player_vel = self.player_vel.slide_along_wall(Vec2::new(0.0, 1.0));
             next.y = self.player_pos.y;
         }
+
         self.player_pos = next;
-        self.update_trainer();
-        self.spotted = trainer_can_see(
-            self.trainer_pos,
-            self.trainer_dir,
-            self.player_pos,
-            72.0,
-            60.0,
-        );
+
+        // Update patroli & deteksi kedua penjaga Corgi
+        let mut any_spotted = false;
+        for guard in &mut self.guards {
+            guard.update_patrol();
+            guard.spotted = trainer_can_see(
+                guard.pos,
+                guard.dir,
+                self.player_pos,
+                68.0,
+                56.0,
+            );
+            if guard.spotted {
+                any_spotted = true;
+            }
+        }
+        self.spotted = any_spotted;
+
         self.render();
     }
-
-    fn update_trainer(&mut self) {
-        let p1 = Vec2::new(64.0, 48.0);
-        let p2 = Vec2::new(176.0, 48.0);
-
-        let mut target = if self.trainer_dir.x < 0.0 {
-            p1
-        } else {
-            p2
-        };
-
-        let mut difference = target.sub(self.trainer_pos);
-        let distance = difference.norm();
-
-        if distance < 2.0 {
-            self.trainer_dir = if self.trainer_dir.x < 0.0 {
-                Vec2::new(1.0, 0.0)
-            } else {
-                Vec2::new(-1.0, 0.0)
-            };
-
-            target = if self.trainer_dir.x < 0.0 {
-                p1
-            } else {
-                p2
-            };
-
-            difference = target.sub(self.trainer_pos);
-        }
-
-        let direction = difference.normalize();
-
-        self.trainer_dir = direction;
-
-        let patrol_speed = 0.6;
-        self.trainer_pos = self.trainer_pos.add(
-            self.trainer_dir.scale(patrol_speed)
-        );
-    }
-
 
     fn tile_at(&self, px: f32, py: f32) -> u8 {
         let tx = (px.floor() as i32).div_euclid(16).clamp(0, 14) as usize;
@@ -206,10 +295,10 @@ impl GameEngine {
     }
 
     fn hits_wall(&self, x: f32, y: f32) -> bool {
-        let min_x = x + 2.0;
-        let max_x = x + 13.9;
-        let min_y = y + 2.0;
-        let max_y = y + 13.9;
+        let min_x = x + 3.0;
+        let max_x = x + 13.0;
+        let min_y = y + 3.0;
+        let max_y = y + 13.0;
         self.is_solid(min_x, min_y)
             || self.is_solid(max_x, min_y)
             || self.is_solid(min_x, max_y)
@@ -228,8 +317,7 @@ impl GameEngine {
         }
     }
 
-fn draw_mochi(&mut self, x: i32, y: i32) {
-        // 1=Outline coklat, 2=Putih mochi, 3=Pink pipi/telinga, 4=Mata/mulut, 5=Lonceng emas
+    fn draw_mochi(&mut self, x: i32, y: i32) {
         const SPRITE: [[u8; 16]; 16] = [
             [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0],
             [0, 1, 3, 2, 1, 0, 0, 0, 0, 0, 0, 1, 2, 3, 1, 0],
@@ -264,7 +352,6 @@ fn draw_mochi(&mut self, x: i32, y: i32) {
     }
 
     fn draw_corgi(&mut self, x: i32, y: i32) {
-        // 1=Outline, 2=Bulu oranye corgi, 3=Putih dada/moncong, 4=Mata/hidung, 5=Pink telinga/lidah
         const SPRITE: [[u8; 16]; 16] = [
             [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0],
             [1, 2, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5, 2, 1],
@@ -311,41 +398,45 @@ fn draw_mochi(&mut self, x: i32, y: i32) {
     }
 
     fn render(&mut self) {
-        // Palet warna pastel untuk kafe mochi
         for ty in 0..10 {
             for tx in 0..15 {
                 let c = match MAP[ty][tx] {
-                    1 => [244, 162, 184, 255], // Dinding pink stroberi
-                    2 => [189, 224, 254, 255], // Lantai es biru pastel
-                    3 => [216, 187, 255, 255], // Zona spesial ungu lavender (jika ada)
-                    _ => [255, 248, 231, 255], // Lantai kafe krem
+                    1 => [244, 162, 184, 255],
+                    2 => [189, 224, 254, 255],
+                    3 => [216, 187, 255, 255],
+                    _ => [255, 248, 231, 255],
                 };
                 self.draw_rect(tx as i32 * 16, ty as i32 * 16, 16, 16, c);
             }
         }
 
-        // Gambar corgi penjaga & garis vektor arah hadap
-        let (tx, ty) = (self.trainer_pos.x as i32, self.trainer_pos.y as i32);
-        self.draw_corgi(tx, ty);
-        let c_center = Vec2::new(self.trainer_pos.x + 8.0, self.trainer_pos.y + 8.0);
-        let los_vec = self.trainer_dir.normalize().scale(22.0);
-        let los_color = if self.spotted {
-            [253, 64, 82, 255]
-        } else {
-            [255, 183, 3, 255]
-        };
-        self.draw_vector_line(c_center, los_vec, los_color);
+        for i in 0..self.guards.len() {
+            let g_pos = self.guards[i].pos;
+            let g_dir = self.guards[i].dir;
+            let g_spotted = self.guards[i].spotted;
 
-        if self.spotted {
-            self.draw_rect(tx + 6, ty - 12, 4, 8, [235, 64, 82, 255]);
-            self.draw_rect(tx + 6, ty - 2, 4, 2, [235, 64, 82, 255]);
+            let (tx, ty) = (g_pos.x as i32, g_pos.y as i32);
+            self.draw_corgi(tx, ty);
+
+            let c_center = Vec2::new(g_pos.x + 8.0, g_pos.y + 8.0);
+            let los_vec = g_dir.normalize().scale(22.0);
+            let los_color = if g_spotted {
+                [253, 64, 82, 255]
+            } else {
+                [255, 183, 3, 255]
+            };
+            self.draw_vector_line(c_center, los_vec, los_color);
+
+            if g_spotted {
+                self.draw_rect(tx + 6, ty - 12, 4, 8, [235, 64, 82, 255]);
+                self.draw_rect(tx + 6, ty - 2, 4, 2, [235, 64, 82, 255]);
+            }
         }
 
-        // Gambar kucing mochi & garis vektor kecepatan gerak
         self.draw_mochi(self.player_pos.x as i32, self.player_pos.y as i32);
         if self.player_vel.norm() > 0.05 {
             let p_center = Vec2::new(self.player_pos.x + 8.0, self.player_pos.y + 8.0);
             self.draw_vector_line(p_center, self.player_vel.scale(8.0), [235, 90, 145, 255]);
         }
     }
-} 
+}
