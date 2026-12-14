@@ -441,3 +441,1362 @@
       <div></div><button class="btn" data-bit="2" type="button">▼</button><div></div>
     </div>
   </div>
+    <script type="module">
+    const loginForm = document.getElementById('login-form');
+    const loginBox = document.getElementById('login-box');
+    const briefingBox = document.getElementById('briefing-box');
+    const gameoverBox = document.getElementById('gameover-box');
+    const gameoverSummaryEl = document.getElementById('gameover-summary');
+    const gameoverScoreEl = document.getElementById('gameover-score');
+    const restartShopBtn = document.getElementById('btn-restart-shop');
+    const briefingDestEl = document.getElementById('briefing-dest');
+    const briefingItemEl = document.getElementById('briefing-item');
+    const startMissionBtn = document.getElementById('btn-start-mission');
+    const openBriefingBtn = document.getElementById('btn-briefing');
+    const loginErr = document.getElementById('login-error');
+    const statusEl = document.getElementById('status');
+    const hudEl = document.getElementById('hud');
+    const corgiBadge = document.getElementById('corgi-badge');
+    const saveMsgEl = document.getElementById('save-msg');
+    const loginBtn = document.getElementById('btn-go');
+    const saveBtn = document.getElementById('btn-save');
+    const unameInput = document.getElementById('uname');
+    const upassInput = document.getElementById('upass');
+    const canvasEl = document.getElementById('gba');
+
+    let engine = null;
+    let animId = null;
+    let mask = 0;
+    let missionActive = false;
+
+    let corgiSpotted = 0;
+    let previousSpotted = false;
+    let deliveriesCompleted = 0;
+    let deliveryBannerTimer = 0;
+    let lastDeliveredText = '';
+
+    const LW = 240;
+    const LH = 160;
+    const COLS = 15;
+    const ROWS = 10;
+    const SCALE = 3;
+    const TILE = 48;
+
+    const SHOP_SPAWN_X = 192.0;
+    const SHOP_SPAWN_Y = 32.0;
+
+    const HOUSES = [
+      {
+        id: 2,
+        name: 'Rumah #2 (Sisi Timur)',
+        item: 'Paket Mochi Stroberi 🍓',
+        cottageCol: 11,
+        cottageRow: 4,
+        roofColor: '#e07a94',
+        roofStroke: '#8f3f54',
+        mbCanvasX: 11 * TILE + 8,
+        mbCanvasY: 6 * TILE + 6,
+        targetLogX: 181,
+        targetLogY: 101,
+        mbColor: '#e0526c',
+      },
+      {
+        id: 1,
+        name: 'Rumah #1 (Pojok Barat Laut)',
+        item: 'Teh Matcha & Daifuku Wijen 🍵',
+        cottageCol: 2,
+        cottageRow: 2,
+        roofColor: '#d98a6c',
+        roofStroke: '#854933',
+        mbCanvasX: 3 * TILE + 14,
+        mbCanvasY: 4 * TILE + 6,
+        targetLogX: 56,
+        targetLogY: 69,
+        mbColor: '#d96b43',
+      },
+      {
+        id: 4,
+        name: 'Rumah #4 (Sisi Selatan-Tengah)',
+        item: 'Kue Salju & Mochi Cokelat 🍫',
+        cottageCol: 8,
+        cottageRow: 7,
+        roofColor: '#789ec9',
+        roofStroke: '#3e5e85',
+        mbCanvasX: 8 * TILE + 8,
+        mbCanvasY: 6 * TILE + 14,
+        targetLogX: 133,
+        targetLogY: 103,
+        mbColor: '#3f8f72',
+      },
+      {
+        id: 3,
+        name: 'Rumah #3 (Pojok Barat Daya)',
+        item: 'Susu & Mochi Yuzu 🍋',
+        cottageCol: 2,
+        cottageRow: 6,
+        roofColor: '#c988a8',
+        roofStroke: '#7a4460',
+        mbCanvasX: 3 * TILE + 14,
+        mbCanvasY: 8 * TILE + 6,
+        targetLogX: 56,
+        targetLogY: 133,
+        mbColor: '#4c78b8',
+      },
+    ];
+    let currentHouseIdx = 0;
+
+    function getCurrentTarget() {
+      return HOUSES[currentHouseIdx % HOUSES.length];
+    }
+
+    function syncBriefingCard() {
+      const target = getCurrentTarget();
+      briefingDestEl.textContent = target.name;
+      briefingItemEl.textContent = `Pesanan: ${target.item}`;
+    }
+
+    const grid = new Uint8Array(COLS * ROWS);
+    const tileRgb = new Uint8Array(COLS * ROWS * 3);
+    let terrainBuilt = false;
+
+    const bgCanvas = document.createElement('canvas');
+    bgCanvas.width = 720;
+    bgCanvas.height = 480;
+    const bgCtx = bgCanvas.getContext('2d');
+
+    const spriteCanvas = document.createElement('canvas');
+    spriteCanvas.width = LW;
+    spriteCanvas.height = LH;
+    const spriteCtx = spriteCanvas.getContext('2d');
+    const spriteBuf = new Uint8ClampedArray(LW * LH * 4);
+    const spriteImg = new ImageData(spriteBuf, LW, LH);
+
+    const pawPrints = [];
+    const iceSparkles = [];
+    const snowflakes = Array.from({ length: 65 }, (_, i) => ({
+      x: (i * 47) % 720,
+      y: (i * 31) % 480,
+      r: 1.3 + (i % 3) * 0.85,
+      vy: 0.7 + (i % 4) * 0.32,
+      vx: -0.22 + (i % 3) * 0.22,
+      phase: i * 0.7,
+    }));
+
+    let prevMochiX = null;
+    let prevMochiY = null;
+    let stepCounter = 0;
+
+    function classifyColor(r, g, b) {
+      if (r > 220 && g > 135 && g < 200 && b > 160 && b < 218 && r - g > 40) return 1;
+      if (r > 238 && g > 232 && b > 205 && b < 248 && r - b < 38) return 2;
+      if (b > 220 && g > 195 && r < 215 && b - r > 20) return 3;
+      if (b > 220 && r > 188 && g < 218 && b - g > 14) return 4;
+      return 0;
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    }
+
+    function drawPineTreePainterly(ctx, cx, cy, scale, hueShift) {
+      ctx.fillStyle = 'rgba(68, 96, 128, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 4 * scale, cy + 19 * scale, 21 * scale, 8 * scale, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#6b4937';
+      ctx.fillRect(cx - 4 * scale, cy + 8 * scale, 8 * scale, 12 * scale);
+
+      const leafDark = hueShift ? '#2b5959' : '#326361';
+      const leafMid = hueShift ? '#397370' : '#407d78';
+
+      const tiers = [
+        { yOff: 12, w: 23, h: 16 },
+        { yOff: 2, w: 19, h: 15 },
+        { yOff: -8, w: 14, h: 14 },
+      ];
+
+      for (const t of tiers) {
+        const topY = cy + (t.yOff - t.h) * scale;
+        const botY = cy + t.yOff * scale;
+        const halfW = t.w * scale;
+
+        ctx.fillStyle = leafDark;
+        ctx.beginPath();
+        ctx.moveTo(cx, topY);
+        ctx.lineTo(cx - halfW, botY);
+        ctx.quadraticCurveTo(cx, botY + 3 * scale, cx + halfW, botY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = leafMid;
+        ctx.beginPath();
+        ctx.moveTo(cx, topY);
+        ctx.lineTo(cx - halfW, botY);
+        ctx.lineTo(cx + 2 * scale, botY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fbfdff';
+        ctx.beginPath();
+        ctx.moveTo(cx, topY - 1 * scale);
+        ctx.lineTo(cx - halfW * 0.72, topY + (botY - topY) * 0.65);
+        ctx.quadraticCurveTo(cx - halfW * 0.25, topY + (botY - topY) * 0.45, cx, topY + (botY - topY) * 0.62);
+        ctx.quadraticCurveTo(cx + halfW * 0.25, topY + (botY - topY) * 0.45, cx + halfW * 0.72, topY + (botY - topY) * 0.65);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    function drawBerryBush(ctx, cx, cy) {
+      ctx.fillStyle = 'rgba(68, 96, 128, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 7, 13, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#3d6e66';
+      ctx.beginPath();
+      ctx.arc(cx - 5, cy + 1, 7, 0, Math.PI * 2);
+      ctx.arc(cx + 5, cy + 1, 7, 0, Math.PI * 2);
+      ctx.arc(cx, cy - 3, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 5, 9, 4.5, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#e84a66';
+      for (const [bx, by] of [[-5, 2], [4, 3], [0, -1], [-2, 4], [6, 0]]) {
+        ctx.beginPath();
+        ctx.arc(cx + bx, cy + by, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawStreetLantern(ctx, x, y) {
+      ctx.fillStyle = 'rgba(68, 96, 128, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 22, 8, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#4a5568';
+      ctx.fillRect(x - 1.5, y, 3, 22);
+      ctx.fillRect(x - 5, y + 20, 10, 3);
+
+      const glow = ctx.createRadialGradient(x, y - 3, 2, x, y - 3, 24);
+      glow.addColorStop(0, 'rgba(255, 224, 120, 0.55)');
+      glow.addColorStop(1, 'rgba(255, 224, 120, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y - 3, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffdf73';
+      drawRoundedRect(ctx, x - 4.5, y - 8, 9, 9, 2);
+      ctx.fill();
+      ctx.strokeStyle = '#3b4352';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#3b4352';
+      ctx.beginPath();
+      ctx.moveTo(x - 7, y - 8);
+      ctx.lineTo(x, y - 13);
+      ctx.lineTo(x + 7, y - 8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(x, y - 11, 5, 2, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawMochiShop(ctx) {
+      const sx = 11 * TILE;
+      const sy = 4;
+      const sw = 3 * TILE;
+
+      ctx.fillStyle = '#d4a373';
+      drawRoundedRect(ctx, sx + 4, sy + 72, sw - 8, 44, 10);
+      ctx.fill();
+      ctx.strokeStyle = '#8c5e35';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#b58354';
+      ctx.lineWidth = 1.2;
+      for (let py = sy + 82; py < sy + 112; py += 8) {
+        ctx.beginPath();
+        ctx.moveTo(sx + 7, py);
+        ctx.lineTo(sx + sw - 7, py);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#fff6e8';
+      drawRoundedRect(ctx, sx + 6, sy + 36, sw - 12, 48, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#8f6548';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const winX = sx + 14;
+      const winY = sy + 49;
+      ctx.fillStyle = '#ffe9a8';
+      drawRoundedRect(ctx, winX, winY, 44, 26, 5);
+      ctx.fill();
+      ctx.strokeStyle = '#7d5236';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(winX + 5, winY + 18, 34, 3);
+      const mochiColors = ['#ff9eb8', '#95d5b2', '#fffdf7', '#ffd166'];
+      mochiColors.forEach((mc, idx) => {
+        ctx.fillStyle = mc;
+        ctx.beginPath();
+        ctx.arc(winX + 10 + idx * 8, winY + 15, 3.8, Math.PI, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const doorX = 12 * TILE + 6;
+      const doorY = sy + 46;
+      ctx.fillStyle = '#c48356';
+      drawRoundedRect(ctx, doorX, doorY, 34, 38, [6, 6, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = '#734527';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff0bd';
+      ctx.fillRect(doorX + 5, doorY + 4, 10, 20);
+      ctx.fillRect(doorX + 19, doorY + 4, 10, 20);
+
+      const awnY = sy + 36;
+      const stripes = 8;
+      const stripeW = (sw - 8) / stripes;
+      for (let i = 0; i < stripes; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#f27999' : '#fff8f0';
+        ctx.beginPath();
+        ctx.roundRect(sx + 4 + i * stripeW, awnY, stripeW, 11, [0, 0, 4, 4]);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#e66c8c';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + 38);
+      ctx.lineTo(sx + 18, sy + 10);
+      ctx.lineTo(sx + sw - 18, sy + 10);
+      ctx.lineTo(sx + sw, sy + 38);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#913850';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + 36);
+      ctx.lineTo(sx + 18, sy + 8);
+      ctx.lineTo(sx + sw - 18, sy + 8);
+      ctx.lineTo(sx + sw, sy + 36);
+      ctx.quadraticCurveTo(sx + sw * 0.75, sy + 41, sx + sw * 0.5, sy + 35);
+      ctx.quadraticCurveTo(sx + sw * 0.25, sy + 41, sx, sy + 36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#c5d9ed';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const signW = 98;
+      const signH = 21;
+      const signX = sx + (sw - signW) / 2;
+      const signY = sy + 13;
+      ctx.fillStyle = '#fff9f0';
+      drawRoundedRect(ctx, signX, signY, signW, signH, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#b85672';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#9e3352';
+      ctx.font = '700 10.5px "Fredoka", "Nunito", sans-serif';
+      ctx.fillText('🍡 TOKO MOCHI', signX + 7, signY + 14.5);
+
+      for (const [px, py, pw, ph] of [[sx + 10, sy + 94, 14, 12], [sx + 25, sy + 96, 12, 10]]) {
+        ctx.fillStyle = '#e0a96d';
+        ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = '#855628';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(px, py, pw, ph);
+        ctx.fillStyle = '#ff8fab';
+        ctx.fillRect(px + pw / 2 - 1.5, py, 3, ph);
+      }
+    }
+
+    function drawCozyHouseStatic(ctx, house) {
+      const x = house.cottageCol * TILE;
+      const y = house.cottageRow * TILE;
+
+      ctx.fillStyle = 'rgba(65, 92, 125, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(x + 48, y + 84, 40, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#cfc7bc';
+      ctx.beginPath();
+      ctx.ellipse(x + 48, y + 86, 11, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fff5e6';
+      drawRoundedRect(ctx, x + 15, y + 42, 66, 40, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#8a6852';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#bd6c5e';
+      ctx.fillRect(x + 63, y + 13, 11, 20);
+      ctx.strokeStyle = '#733e36';
+      ctx.strokeRect(x + 63, y + 13, 11, 20);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x + 61, y + 11, 15, 4);
+
+      ctx.fillStyle = house.roofColor;
+      ctx.beginPath();
+      ctx.moveTo(x + 8, y + 46);
+      ctx.lineTo(x + 48, y + 12);
+      ctx.lineTo(x + 88, y + 46);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = house.roofStroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(x + 7, y + 44);
+      ctx.lineTo(x + 48, y + 10);
+      ctx.lineTo(x + 89, y + 44);
+      ctx.quadraticCurveTo(x + 76, y + 49, x + 66, y + 43);
+      ctx.quadraticCurveTo(x + 56, y + 49, x + 48, y + 43);
+      ctx.quadraticCurveTo(x + 40, y + 49, x + 30, y + 43);
+      ctx.quadraticCurveTo(x + 20, y + 49, x + 7, y + 44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#c5d9ed';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffe07d';
+      ctx.beginPath();
+      ctx.arc(x + 48, y + 33, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#78543e';
+      ctx.stroke();
+
+      ctx.fillStyle = '#ba784e';
+      drawRoundedRect(ctx, x + 41, y + 57, 14, 25, [7, 7, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = '#6b4026';
+      ctx.stroke();
+
+      for (const wx of [x + 21, x + 63]) {
+        ctx.fillStyle = '#ffe896';
+        drawRoundedRect(ctx, wx, y + 55, 12, 13, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#78543e';
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(wx - 1, y + 67, 14, 3.5);
+      }
+
+      ctx.fillStyle = '#334d6b';
+      drawRoundedRect(ctx, x + 38, y + 45, 20, 11, 5);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 9px "Fredoka", "Nunito", sans-serif';
+      ctx.fillText(`#${house.id}`, x + 42, y + 53.5);
+    }
+
+    function buildStaticWinterMap() {
+      const snowGrad = bgCtx.createLinearGradient(0, 0, 0, 480);
+      snowGrad.addColorStop(0, '#e4eef8');
+      snowGrad.addColorStop(0.5, '#eef5fc');
+      snowGrad.addColorStop(1, '#dce8f5');
+      bgCtx.fillStyle = snowGrad;
+      bgCtx.fillRect(0, 0, 720, 480);
+
+      bgCtx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      for (let i = 0; i < 18; i++) {
+        const sx = ((i * 97) % 660) + 30;
+        const sy = ((i * 61) % 420) + 30;
+        bgCtx.beginPath();
+        bgCtx.ellipse(sx, sy, 38, 14, 0, 0, Math.PI * 2);
+        bgCtx.fill();
+      }
+
+      for (let r = 1; r < ROWS - 1; r++) {
+        for (let c = 1; c < COLS - 1; c++) {
+          if (grid[r * COLS + c] !== 2) continue;
+          if (r <= 1 && c >= 11) continue;
+
+          const x = c * TILE;
+          const y = r * TILE;
+
+          bgCtx.fillStyle = '#ebe1d3';
+          drawRoundedRect(bgCtx, x + 3, y + 3, TILE - 6, TILE - 6, 14);
+          bgCtx.fill();
+
+          const stones = [
+            [13, 14, 6, 4.5],
+            [31, 16, 5.5, 4],
+            [22, 26, 6.5, 4.5],
+            [12, 34, 5, 4],
+            [34, 33, 6, 4.5],
+          ];
+          for (let i = 0; i < stones.length; i++) {
+            const [ox, oy, rx, ry] = stones[i];
+            const jitterX = ((c * 7 + r * 3 + i) % 5) - 2;
+            const jitterY = ((c * 5 + r * 11 + i) % 5) - 2;
+            bgCtx.fillStyle = (i + c + r) % 2 === 0 ? '#d9cfc1' : '#e2d8ca';
+            bgCtx.beginPath();
+            bgCtx.ellipse(x + ox + jitterX, y + oy + jitterY, rx, ry, 0.15, 0, Math.PI * 2);
+            bgCtx.fill();
+          }
+        }
+      }
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (grid[r * COLS + c] !== 3) continue;
+          const x = c * TILE;
+          const y = r * TILE;
+
+          const topIce = r > 0 && grid[(r - 1) * COLS + c] === 3;
+          const botIce = r + 1 < ROWS && grid[(r + 1) * COLS + c] === 3;
+          const leftIce = c > 0 && grid[r * COLS + (c - 1)] === 3;
+          const rightIce = c + 1 < COLS && grid[r * COLS + (c + 1)] === 3;
+
+          bgCtx.fillStyle = '#ffffff';
+          drawRoundedRect(
+            bgCtx,
+            leftIce ? x - 2 : x + 1,
+            topIce ? y - 2 : y + 1,
+            (leftIce ? TILE + 2 : TILE - 1) + (rightIce ? 2 : -1),
+            (topIce ? TILE + 2 : TILE - 1) + (botIce ? 2 : -1),
+            [
+              !topIce && !leftIce ? 14 : 0,
+              !topIce && !rightIce ? 14 : 0,
+              !botIce && !rightIce ? 14 : 0,
+              !botIce && !leftIce ? 14 : 0,
+            ]
+          );
+          bgCtx.fill();
+
+          const iceGrad = bgCtx.createLinearGradient(x, y, x + TILE, y + TILE);
+          iceGrad.addColorStop(0, '#a6defa');
+          iceGrad.addColorStop(0.5, '#89cdf2');
+          iceGrad.addColorStop(1, '#74bce6');
+          bgCtx.fillStyle = iceGrad;
+          drawRoundedRect(
+            bgCtx,
+            leftIce ? x - 1 : x + 4,
+            topIce ? y - 1 : y + 4,
+            (leftIce ? TILE + 1 : TILE - 4) + (rightIce ? 1 : -4),
+            (topIce ? TILE + 1 : TILE - 4) + (botIce ? 1 : -4),
+            [
+              !topIce && !leftIce ? 11 : 0,
+              !topIce && !rightIce ? 11 : 0,
+              !botIce && !rightIce ? 11 : 0,
+              !botIce && !leftIce ? 11 : 0,
+            ]
+          );
+          bgCtx.fill();
+
+          bgCtx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+          bgCtx.lineWidth = 2;
+          bgCtx.lineCap = 'round';
+          bgCtx.beginPath();
+          bgCtx.moveTo(x + 10, y + 18);
+          bgCtx.lineTo(x + 20, y + 10);
+          bgCtx.moveTo(x + 26, y + 36);
+          bgCtx.lineTo(x + 37, y + 26);
+          bgCtx.stroke();
+
+          if ((c + r) % 2 === 0) {
+            bgCtx.strokeStyle = 'rgba(58, 125, 168, 0.35)';
+            bgCtx.lineWidth = 1;
+            bgCtx.beginPath();
+            bgCtx.moveTo(x + 14, y + 28);
+            bgCtx.lineTo(x + 23, y + 25);
+            bgCtx.lineTo(x + 29, y + 32);
+            bgCtx.stroke();
+          }
+        }
+      }
+
+      const consumed = new Uint8Array(COLS * ROWS);
+      for (const h of HOUSES) {
+        drawCozyHouseStatic(bgCtx, h);
+        consumed[h.cottageRow * COLS + h.cottageCol] = 1;
+        consumed[h.cottageRow * COLS + (h.cottageCol + 1)] = 1;
+        consumed[(h.cottageRow + 1) * COLS + h.cottageCol] = 1;
+        consumed[(h.cottageRow + 1) * COLS + (h.cottageCol + 1)] = 1;
+      }
+
+      for (let r = 0; r <= 1; r++) {
+        for (let c = 11; c <= 13; c++) {
+          consumed[r * COLS + c] = 1;
+        }
+      }
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = r * COLS + c;
+          if (consumed[cell]) continue;
+          if (grid[cell] === 1) {
+            const jx = ((c * 13 + r * 7) % 7) - 3;
+            const jy = ((c * 11 + r * 17) % 7) - 3;
+            const sc = 0.94 + ((c + r) % 3) * 0.08;
+            drawPineTreePainterly(bgCtx, c * TILE + 24 + jx, r * TILE + 24 + jy, sc, (c + r) % 2 === 0);
+          }
+        }
+      }
+
+      drawMochiShop(bgCtx);
+
+      drawBerryBush(bgCtx, 214, 162);
+      drawBerryBush(bgCtx, 462, 260);
+      drawBerryBush(bgCtx, 266, 412);
+      drawStreetLantern(bgCtx, 514, 146);
+      drawStreetLantern(bgCtx, 214, 286);
+      drawStreetLantern(bgCtx, 514, 344);
+
+      terrainBuilt = true;
+    }
+
+    function updateGridAndSprites(rawPx) {
+      const offsets = [
+        [1, 1], [14, 1], [1, 14], [14, 14], [8, 1], [1, 8]
+      ];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = r * COLS + c;
+          const counts = [0, 0, 0, 0, 0];
+          let bestType = 0;
+          let bestRgb = [0, 0, 0];
+
+          for (const [ox, oy] of offsets) {
+            const px = c * 16 + ox;
+            const py = r * 16 + oy;
+            const idx = (py * LW + px) * 4;
+            const cr = rawPx[idx], cg = rawPx[idx + 1], cb = rawPx[idx + 2];
+            const t = classifyColor(cr, cg, cb);
+            if (t > 0) {
+              counts[t]++;
+              if (counts[t] > counts[bestType]) {
+                bestType = t;
+                bestRgb = [cr, cg, cb];
+              }
+            }
+          }
+
+          if (bestType > 0) {
+            grid[cell] = bestType;
+            tileRgb[cell * 3] = bestRgb[0];
+            tileRgb[cell * 3 + 1] = bestRgb[1];
+            tileRgb[cell * 3 + 2] = bestRgb[2];
+          }
+        }
+      }
+
+      if (!terrainBuilt) {
+        buildStaticWinterMap();
+      }
+
+      const clusters = [];
+      const rays = [];
+
+      for (let y = 0; y < LH; y++) {
+        const r = y >> 4;
+        for (let x = 0; x < LW; x++) {
+          const c = x >> 4;
+          const cell = r * COLS + c;
+          const p = (y * LW + x) * 4;
+          const pr = rawPx[p], pg = rawPx[p + 1], pb = rawPx[p + 2];
+
+          const bgR = tileRgb[cell * 3];
+          const bgG = tileRgb[cell * 3 + 1];
+          const bgB = tileRgb[cell * 3 + 2];
+
+          const isBg = Math.abs(pr - bgR) <= 5 && Math.abs(pg - bgG) <= 5 && Math.abs(pb - bgB) <= 5;
+          const isYellowRay = pr > 240 && pg > 170 && pb < 30;
+          const isRedRay = pr > 225 && pg < 80 && pb < 95;
+
+          if (isYellowRay || isRedRay) {
+            rays.push({ x, y, isRed: isRedRay });
+          }
+
+          if (pr > 220 && pg > 140 && pg < 190 && pb > 50 && pb < 105) {
+            let matched = null;
+            for (const cl of clusters) {
+              const cx = cl.ox / cl.oc;
+              const cy = cl.oy / cl.oc;
+              if (Math.hypot(x - cx, y - cy) < 28) {
+                matched = cl;
+                break;
+              }
+            }
+            if (!matched) {
+              matched = {
+                ox: 0, oy: 0, oc: 0,
+                minX: 999, minY: 999, maxX: -1, maxY: -1, rc: 0, alerted: false
+              };
+              clusters.push(matched);
+            }
+            matched.ox += x;
+            matched.oy += y;
+            matched.oc++;
+          }
+
+          if (isBg || isYellowRay) {
+            spriteBuf[p + 3] = 0;
+          } else {
+            spriteBuf[p] = pr;
+            spriteBuf[p + 1] = pg;
+            spriteBuf[p + 2] = pb;
+            spriteBuf[p + 3] = 255;
+          }
+        }
+      }
+
+      for (const ray of rays) {
+        let bestCl = null;
+        let bestDist = 36;
+        for (const cl of clusters) {
+          const cx = cl.ox / cl.oc;
+          const cy = cl.oy / cl.oc;
+          const d = Math.hypot(ray.x - cx, ray.y - cy);
+          if (d < bestDist) {
+            bestDist = d;
+            bestCl = cl;
+          }
+        }
+        if (bestCl) {
+          bestCl.rc++;
+          if (ray.isRed) bestCl.alerted = true;
+          if (ray.x < bestCl.minX) bestCl.minX = ray.x;
+          if (ray.x > bestCl.maxX) bestCl.maxX = ray.x;
+          if (ray.y < bestCl.minY) bestCl.minY = ray.y;
+          if (ray.y > bestCl.maxY) bestCl.maxY = ray.y;
+        }
+      }
+
+      spriteCtx.putImageData(spriteImg, 0, 0);
+
+      return clusters
+        .filter((cl) => cl.oc > 4)
+        .map((cl) => ({
+          pos: { x: cl.ox / cl.oc, y: cl.oy / cl.oc },
+          ray: cl.rc > 2 ? { minX: cl.minX, minY: cl.minY, maxX: cl.maxX, maxY: cl.maxY } : null,
+          alerted: cl.alerted,
+        }));
+    }
+
+    function drawVisibleWindZones(ctx, timeSec) {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (grid[r * COLS + c] !== 4) continue;
+          const x = c * TILE;
+          const y = r * TILE;
+
+          const leftWind = c > 0 && grid[r * COLS + (c - 1)] === 4;
+          const rightWind = c + 1 < COLS && grid[r * COLS + (c + 1)] === 4;
+
+          const pulse = 0.78 + Math.sin(timeSec * 4.5 + c) * 0.14;
+          const windGrad = ctx.createLinearGradient(x, y, x, y + TILE);
+          windGrad.addColorStop(0, `rgba(126, 178, 245, ${0.42 * pulse})`);
+          windGrad.addColorStop(0.5, `rgba(154, 152, 240, ${0.52 * pulse})`);
+          windGrad.addColorStop(1, `rgba(116, 198, 250, ${0.44 * pulse})`);
+          ctx.fillStyle = windGrad;
+          drawRoundedRect(
+            ctx,
+            leftWind ? x - 2 : x + 3,
+            y + 3,
+            (leftWind ? TILE + 2 : TILE - 3) + (rightWind ? 2 : -3),
+            TILE - 6,
+            12
+          );
+          ctx.fill();
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(78, 118, 196, 0.65)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 4]);
+          ctx.lineDashOffset = -(timeSec * 28);
+          drawRoundedRect(
+            ctx,
+            leftWind ? x - 1 : x + 4,
+            y + 4,
+            (leftWind ? TILE + 1 : TILE - 4) + (rightWind ? 1 : -4),
+            TILE - 8,
+            10
+          );
+          ctx.stroke();
+          ctx.restore();
+
+          const cycle = (timeSec * 1.6 + c * 0.35 + r * 0.2) % 1;
+          const arrowY1 = y + 8 + cycle * 26;
+          const alpha1 = Math.sin(cycle * Math.PI);
+
+          ctx.strokeStyle = `rgba(46, 86, 166, ${0.85 * alpha1})`;
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x + 15, arrowY1);
+          ctx.lineTo(x + 24, arrowY1 + 7);
+          ctx.lineTo(x + 33, arrowY1);
+          ctx.stroke();
+
+          const streakY = y + ((timeSec * 68 + c * 17) % (TILE - 12)) + 4;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x + 10, streakY);
+          ctx.quadraticCurveTo(x + 7, streakY + 5, x + 10, streakY + 10);
+          ctx.moveTo(x + 38, y + TILE - (streakY - y) - 10);
+          ctx.quadraticCurveTo(x + 41, y + TILE - (streakY - y) - 5, x + 38, y + TILE - (streakY - y));
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawMailboxesAndTarget(ctx, timeSec, activeTarget) {
+      for (const house of HOUSES) {
+        const isTarget = house.id === activeTarget.id;
+        const mx = house.mbCanvasX;
+        const my = house.mbCanvasY;
+
+        ctx.fillStyle = 'rgba(65, 92, 125, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(mx + 8, my + 24, 9, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#6e4e3a';
+        ctx.fillRect(mx + 6, my + 10, 4, 14);
+
+        ctx.fillStyle = house.mbColor;
+        drawRoundedRect(ctx, mx, my, 16, 12, [6, 6, 2, 2]);
+        ctx.fill();
+        ctx.strokeStyle = '#3b2820';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        drawRoundedRect(ctx, mx + 1, my - 2, 14, 4, 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffd24c';
+        ctx.fillRect(mx + 14, my + 2, 3, 6);
+
+        if (isTarget) {
+          const bounce = Math.sin(timeSec * 6) * 4;
+          const pulseR = 17 + Math.sin(timeSec * 5) * 4;
+
+          ctx.strokeStyle = 'rgba(245, 166, 35, 0.9)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(mx + 8, my + 23, pulseR, pulseR * 0.45, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const bx = mx - 23;
+          const by = my - 26 + bounce;
+          ctx.fillStyle = '#ffbe3b';
+          drawRoundedRect(ctx, bx, by, 62, 18, 9);
+          ctx.fill();
+          ctx.strokeStyle = '#7d4d00';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#3d2400';
+          ctx.font = '700 9.5px "Fredoka", "Nunito", sans-serif';
+          ctx.fillText('▼ ANTAR', bx + 7, by + 12.5);
+        }
+      }
+    }
+
+    function drawScene(ctx, timeSec, mochiX, mochiY, guardsData, isSpotted) {
+      ctx.drawImage(bgCanvas, 0, 0);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      for (const h of HOUSES) {
+        const cx = h.cottageCol * TILE + 68;
+        const cy = h.cottageRow * TILE + 10;
+        for (let s = 0; s < 2; s++) {
+          const prog = ((timeSec * 0.65 + h.id * 0.3 + s * 0.5) % 1);
+          ctx.globalAlpha = (1 - prog) * 0.75;
+          ctx.beginPath();
+          ctx.arc(cx + Math.sin(prog * 6 + h.id) * 4, cy - prog * 22, 3 + prog * 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      drawVisibleWindZones(ctx, timeSec);
+
+      for (let i = pawPrints.length - 1; i >= 0; i--) {
+        const p = pawPrints[i];
+        p.life -= 0.014;
+        if (p.life <= 0) {
+          pawPrints.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(122, 148, 178, ${p.life * 0.48})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+        ctx.arc(p.x + 6, p.y + 2, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let i = iceSparkles.length - 1; i >= 0; i--) {
+        const sp = iceSparkles[i];
+        sp.life -= 0.04;
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        if (sp.life <= 0) {
+          iceSparkles.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(255, 255, 255, ${sp.life})`;
+        ctx.fillRect(sp.x, sp.y, 3, 3);
+      }
+
+      for (const g of guardsData) {
+        if (!g.pos || !g.ray) continue;
+        const cx = g.pos.x * SCALE;
+        const cy = g.pos.y * SCALE;
+        const x1 = g.ray.minX * SCALE;
+        const x2 = g.ray.maxX * SCALE;
+        const y1 = g.ray.minY * SCALE;
+        const y2 = g.ray.maxY * SCALE;
+
+        let tipX = x2, tipY = (y1 + y2) / 2;
+        if (x2 - x1 >= y2 - y1) {
+          tipX = Math.abs(x2 - cx) > Math.abs(x1 - cx) ? x2 : x1;
+          tipY = (y1 + y2) / 2;
+        } else {
+          tipX = (x1 + x2) / 2;
+          tipY = Math.abs(y2 - cy) > Math.abs(y1 - cy) ? y2 : y1;
+        }
+
+        const angle = Math.atan2(tipY - cy, tipX - cx);
+        const dist = Math.max(48, Math.hypot(tipX - cx, tipY - cy) + 14);
+        const spread = 0.34;
+
+        ctx.save();
+        const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, dist);
+        grad.addColorStop(0, g.alerted ? 'rgba(255, 82, 114, 0.5)' : 'rgba(255, 208, 64, 0.46)');
+        grad.addColorStop(1, g.alerted ? 'rgba(255, 82, 114, 0.06)' : 'rgba(255, 208, 64, 0.05)');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, dist, angle - spread, angle + spread);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = g.alerted ? 'rgba(235, 68, 100, 0.72)' : 'rgba(235, 175, 32, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const activeTarget = getCurrentTarget();
+      drawMailboxesAndTarget(ctx, timeSec, activeTarget);
+
+      if (Number.isFinite(mochiX) && Number.isFinite(mochiY)) {
+        const mx = mochiX * SCALE;
+        const my = mochiY * SCALE;
+        ctx.fillStyle = 'rgba(65, 88, 115, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(mx + 24, my + 43, 15, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const g of guardsData) {
+        if (!g.pos) continue;
+        const cx = g.pos.x * SCALE;
+        const cy = g.pos.y * SCALE;
+        ctx.fillStyle = 'rgba(65, 88, 115, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 19, 16, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(spriteCanvas, 0, 0, 720, 480);
+      ctx.restore();
+
+      if (Number.isFinite(mochiX) && Number.isFinite(mochiY)) {
+        const mx = mochiX * SCALE;
+        const my = mochiY * SCALE;
+
+        ctx.fillStyle = '#e04863';
+        drawRoundedRect(ctx, mx + 12, my + 28, 24, 5, 2.5);
+        ctx.fill();
+        ctx.fillRect(mx + 14, my + 31, 5, 7);
+
+        ctx.fillStyle = '#e3a668';
+        drawRoundedRect(ctx, mx + 31, my + 20, 12, 13, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#754922';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#ff8fab';
+        ctx.fillRect(mx + 35, my + 20, 3, 13);
+      }
+
+      guardsData.forEach((g, idx) => {
+        if (!g.pos) return;
+        const cx = g.pos.x * SCALE;
+        const cy = g.pos.y * SCALE;
+        ctx.fillStyle = idx === 0 ? '#3b8c6e' : '#3d72b4';
+        drawRoundedRect(ctx, cx - 11, cy + 3, 22, 4.5, 2);
+        ctx.fill();
+      });
+
+      if (Number.isFinite(mochiX) && Number.isFinite(mochiY)) {
+        const mx = mochiX * SCALE;
+        const my = mochiY * SCALE;
+        const bob = Math.sin(timeSec * 3.5) * 2.5;
+
+        if (isSpotted) {
+          const bx = Math.min(680, Math.max(12, mx + 12));
+          const by = Math.max(8, my - 36 + bob);
+          ctx.fillStyle = '#fff5f7';
+          drawRoundedRect(ctx, bx, by, 24, 28, 8);
+          ctx.fill();
+          ctx.strokeStyle = '#d9385a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#d9385a';
+          ctx.font = '700 18px "Fredoka", "Nunito", sans-serif';
+          ctx.fillText('!', bx + 9, by + 21);
+        } else {
+          const label = `📦 Antar ke Rumah #${activeTarget.id}`;
+          const bw = 132;
+          const bh = 23;
+          const bx = Math.min(720 - bw - 8, Math.max(8, mx - 42));
+          const by = Math.max(8, my - 32 + bob);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+          drawRoundedRect(ctx, bx, by, bw, bh, 11);
+          ctx.fill();
+          ctx.strokeStyle = '#d4839b';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#253c54';
+          ctx.font = '800 11px "Nunito", sans-serif';
+          ctx.fillText(label, bx + 9, by + 15.5);
+        }
+      }
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      for (const sf of snowflakes) {
+        sf.y = (sf.y + sf.vy) % 480;
+        sf.x = (sf.x + sf.vx + Math.sin(timeSec * 1.8 + sf.phase) * 0.35 + 720) % 720;
+        ctx.beginPath();
+        ctx.arc(sf.x, sf.y, sf.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const keys = {
+      ArrowUp: 1, KeyW: 1,
+      ArrowDown: 2, KeyS: 2,
+      ArrowLeft: 4, KeyA: 4,
+      ArrowRight: 8, KeyD: 8,
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (!engine || !missionActive) return;
+      if (keys[e.code]) {
+        e.preventDefault();
+        mask |= keys[e.code];
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (keys[e.code]) {
+        mask &= ~keys[e.code];
+      }
+    });
+    window.addEventListener('blur', () => {
+      mask = 0;
+    });
+
+    document.querySelectorAll('[data-bit]').forEach((btn) => {
+      const bit = Number(btn.dataset.bit);
+      const release = () => { mask &= ~bit; };
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (missionActive) mask |= bit;
+      });
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+    });
+
+    startMissionBtn.addEventListener('click', () => {
+      briefingBox.style.display = 'none';
+      missionActive = true;
+    });
+
+    openBriefingBtn.addEventListener('click', () => {
+      if (!engine) return;
+      mask = 0;
+      missionActive = false;
+      syncBriefingCard();
+      briefingBox.style.display = 'flex';
+    });
+
+    restartShopBtn.addEventListener('click', () => {
+      if (!engine) return;
+      gameoverBox.style.display = 'none';
+      mask = 0;
+      previousSpotted = false;
+      prevMochiX = null;
+      prevMochiY = null;
+      pawPrints.length = 0;
+      iceSparkles.length = 0;
+      deliveriesCompleted = 0;
+      currentHouseIdx = 0;
+      deliveryBannerTimer = 0;
+
+      if (typeof engine.reset_to_shop === 'function') {
+        engine.reset_to_shop(SHOP_SPAWN_X, SHOP_SPAWN_Y);
+      }
+
+      syncBriefingCard();
+      briefingBox.style.display = 'flex';
+      missionActive = false;
+    });
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (loginBtn.disabled) return;
+      loginBtn.disabled = true;
+      loginErr.textContent = '';
+
+      try {
+        const resp = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: unameInput.value.trim(),
+            password: upassInput.value,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          loginErr.textContent = data.error || 'Login gagal.';
+          return;
+        }
+
+        let wasmMod;
+        try {
+          wasmMod = await import('./pkg/game_wasm.js');
+        } catch (impErr) {
+          loginErr.textContent = 'WASM belum dikompilasi. Jalankan: cd game_wasm && wasm-pack build --target web --out-dir ../public/pkg';
+          console.error(impErr);
+          return;
+        }
+
+        const wasm = await wasmMod.default();
+        engine = new wasmMod.GameEngine(SHOP_SPAWN_X, SHOP_SPAWN_Y);
+        const userId = data.user_id;
+        corgiSpotted = data.corgi_spotted ?? 0;
+        previousSpotted = false;
+        prevMochiX = null;
+        prevMochiY = null;
+        upassInput.value = '';
+        saveMsgEl.textContent = '';
+
+        loginBox.style.display = 'none';
+        syncBriefingCard();
+        briefingBox.style.display = 'flex';
+        missionActive = false;
+
+        saveBtn.disabled = false;
+        openBriefingBtn.disabled = false;
+
+        const ctx = canvasEl.getContext('2d');
+        const FIXED_STEP_MS = 1000 / 60;
+        let lastFrameTime = 0;
+        let accumulator = 0;
+
+        function loop(nowMs) {
+          try {
+            if (!lastFrameTime) lastFrameTime = nowMs;
+            const deltaMs = Math.min(nowMs - lastFrameTime, 100);
+            lastFrameTime = nowMs;
+
+            if (missionActive) {
+              accumulator += deltaMs;
+              while (accumulator >= FIXED_STEP_MS) {
+                engine.set_input(mask);
+                engine.update();
+                accumulator -= FIXED_STEP_MS;
+                if (engine.is_spotted()) break;
+              }
+            } else {
+              accumulator = 0;
+            }
+
+            const curX = engine.get_pos_x();
+            const curY = engine.get_pos_y();
+            const spotted = engine.is_spotted();
+
+            const tileCol = Math.min(14, Math.max(0, Math.floor((curX + 8) / 16)));
+            const tileRow = Math.min(9, Math.max(0, Math.floor((curY + 8) / 16)));
+            const currentTileType = grid[tileRow * COLS + tileCol];
+
+            if (missionActive && prevMochiX !== null && (Math.abs(curX - prevMochiX) > 0.05 || Math.abs(curY - prevMochiY) > 0.05)) {
+              stepCounter++;
+              if (currentTileType === 3 && stepCounter % 3 === 0) {
+                iceSparkles.push({
+                  x: curX * SCALE + 24,
+                  y: curY * SCALE + 42,
+                  vx: (Math.random() - 0.5) * 1.5,
+                  vy: -Math.random() * 1.2,
+                  life: 1.0,
+                });
+              } else if (stepCounter % 7 === 0) {
+                pawPrints.push({
+                  x: curX * SCALE + 20,
+                  y: curY * SCALE + 42,
+                  life: 1.0,
+                });
+              }
+            }
+            prevMochiX = curX;
+            prevMochiY = curY;
+
+            if (missionActive && spotted && !previousSpotted) {
+              corgiSpotted++;
+              missionActive = false;
+              mask = 0;
+              gameoverSummaryEl.textContent = `Mochi ketahuan penjaga Corgi saat menuju ${getCurrentTarget().name}!`;
+              gameoverScoreEl.textContent = `${deliveriesCompleted} Paket Terkirim`;
+              gameoverBox.style.display = 'flex';
+            }
+            previousSpotted = spotted;
+
+            const activeTarget = getCurrentTarget();
+            const distToTarget = Math.hypot((curX + 8) - activeTarget.targetLogX, (curY + 8) - activeTarget.targetLogY);
+            if (missionActive && distToTarget < 21) {
+              deliveriesCompleted++;
+              lastDeliveredText = `🎉 Paket terkirim ke ${activeTarget.name}!`;
+              deliveryBannerTimer = 180;
+              currentHouseIdx = (currentHouseIdx + 1) % HOUSES.length;
+            }
+
+            const rawPx = new Uint8ClampedArray(wasm.memory.buffer, engine.get_buffer_ptr(), LW * LH * 4);
+            const guardsData = updateGridAndSprites(rawPx);
+            drawScene(ctx, nowMs * 0.001, curX, curY, guardsData, spotted);
+
+            const nextTarget = getCurrentTarget();
+            statusEl.textContent = `🐱 Kurir #${userId} | 📦 Terkirim: ${deliveriesCompleted} | 🐶 Ketahuan: ${corgiSpotted}x`;
+            corgiBadge.classList.toggle('danger', spotted);
+            corgiBadge.textContent = spotted ? '🚨 KETANGKAP CORGI!' : '⚠️ WASPADA CORGI! 🐾';
+
+            canvasEl.classList.toggle('spotted-alert', spotted);
+            hudEl.classList.remove('hud-spotted', 'hud-success');
+
+            if (spotted) {
+              hudEl.classList.add('hud-spotted');
+              hudEl.textContent = `🚨 GAME OVER! Mochi ketangkap Corgi! Ulang dari Toko Mochi.`;
+            } else if (deliveryBannerTimer > 0) {
+              deliveryBannerTimer--;
+              hudEl.classList.add('hud-success');
+              hudEl.textContent = `${lastDeliveredText} Tujuan berikutnya: ${nextTarget.name}`;
+            } else {
+              hudEl.textContent = `🎯 Misi Aktif: Antar ${nextTarget.item} ke ${nextTarget.name}`;
+            }
+
+            animId = requestAnimationFrame(loop);
+          } catch (err) {
+            hudEl.classList.add('hud-spotted');
+            hudEl.textContent = 'Eksekusi WASM terhenti. Periksa konsol peramban dan jalankan cargo test.';
+            console.error(err);
+            if (animId) cancelAnimationFrame(animId);
+          }
+        }
+
+        animId = requestAnimationFrame(loop);
+      } catch (err) {
+        loginErr.textContent = `Terjadi kesalahan: ${err.message}`;
+        console.error(err);
+      } finally {
+        loginBtn.disabled = false;
+      }
+    });
+
+    saveBtn.addEventListener('click', async () => {
+      if (!engine || saveBtn.disabled) return;
+      saveBtn.disabled = true;
+      saveMsgEl.textContent = 'Menyimpan...';
+      try {
+        const resp = await fetch('/api/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pos_x: engine.get_pos_x(),
+            pos_y: engine.get_pos_y(),
+            corgi_spotted: corgiSpotted,
+          }),
+        });
+        if (resp.status === 401) {
+          cancelAnimationFrame(animId);
+          engine = null;
+          mask = 0;
+          missionActive = false;
+          loginBox.style.display = '';
+          briefingBox.style.display = 'none';
+          gameoverBox.style.display = 'none';
+          statusEl.textContent = 'Belum login';
+          saveMsgEl.textContent = '';
+          loginErr.textContent = 'Sesi berakhir. Silakan login kembali.';
+          upassInput.focus();
+          return;
+        }
+        if (!resp.ok) {
+          const data = await resp.json().catch(() => ({}));
+          saveMsgEl.style.color = '#c93b5b';
+          saveMsgEl.textContent = data.error || 'Gagal menyimpan progres.';
+          return;
+        }
+        saveMsgEl.style.color = '#236b43';
+        saveMsgEl.textContent = '✨ Tersimpan!';
+        setTimeout(() => {
+          if (saveMsgEl.textContent === '✨ Tersimpan!') {
+            saveMsgEl.textContent = '';
+          }
+        }, 2500);
+      } catch (err) {
+        saveMsgEl.style.color = '#c93b5b';
+        saveMsgEl.textContent = 'Gagal terhubung ke server.';
+        console.error(err);
+      } finally {
+        saveBtn.disabled = !engine;
+      }
+    });
+  </script>
+</body>
+</html>
