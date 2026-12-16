@@ -1,199 +1,50 @@
-# Mochi Cat Delivery 
+# Vector Valley · Sprint 04
 
-Mochi Cat Delivery merupakan game RPG sederhana bertema kafe yang dikembangkan sebagai proyek praktikum mata kuliah Aljabar Linear. Game ini dibangun menggunakan Rust dan WebAssembly (WASM) untuk mekanisme permainan, serta Axum dan SQLite sebagai backend dan penyimpanan data.
+**25TI2103 Aljabar Linear (Praktikum) · Pelataran Menara JTK dan Laboratorium Matriks**
 
-Proyek ini menerapkan konsep Bab 3: Ruang Vektor Euclidean dari buku Elementary Linear Algebra karya Howard Anton, khususnya pada mekanisme pergerakan karakter, perhitungan kecepatan, tabrakan dengan dinding, dan deteksi NPC.
+Mulailah dengan [jobsheet mahasiswa](docs/JOBSHEET_SPRINT04_VECTOR_VALLEY.docx). Kerjakan delapan latihan Rust di `game_wasm/src/matrix_lab.rs`. Catat perhitungan dan hasil uji secara individu. Empat panel basement memakai hasil modul yang Anda bangun.
 
-Pengembangan dilakukan secara berkelompok dengan menggabungkan implementasi matematika vektor, pengembangan gameplay, desain antarmuka, dan persistensi data permainan.
+## Menjalankan paket mahasiswa
 
-# Fitur Game 
-1. Character Movement: Menggerakkan karakter Mochi menggunakan tombol WASD dengan menerapkan operasi vektor.
-2. Pixel Art Character: Menggunakan sprite pixel art Mochi Cat dan Corgi berukuran 16×16 piksel.
-3. Vector Visualization: Menampilkan visualisasi garis vektor untuk menunjukkan arah pandang Corgi dan kecepatan gerak Mochi.
-4. Sliding Wall Collision: Menerapkan mekanisme collision agar karakter dapat bergeser ketika menabrak dinding.
-5. Ice Tile: Mengimplementasikan momentum pergerakan menggunakan interpolasi vektor ketika karakter berada di lantai es.
-6. Wind Zone: Menambahkan gaya angin berupa vektor (0, 0.45) yang memengaruhi kecepatan karakter ketika memasuki area tertentu.
-7. NPC Line of Sight: Mengimplementasikan deteksi karakter berdasarkan jarak dan sudut pandang Corgi.
-8. NPC Trainer Patrol: Corgi bergerak secara otomatis bolak-balik antara dua titik patroli menggunakan vektor arah yang dinormalisasi.
-9. Custom Map: Mengembangkan peta permainan dengan kombinasi lantai biasa, dinding, lantai es, dan Wind Zone.
-10. SQLite Save & Load: Menyimpan dan memuat progres permainan menggunakan database SQLite.
+Siapkan Rust/Cargo, perangkat build C/C++ untuk platform Anda, dan `wasm-pack`. Ekstrak seluruh paket, buka terminal di folder yang memuat README ini, lalu jalankan perintah berikut.
 
-| Atribut | Keterangan |
-| :--- | :--- |
-| **Mata Kuliah** | Aljabar Linear (Praktikum) / *Linear Algebra (Practicum)* |
-| **Kode / SKS / Sifat** | `25TI2103` • 1 SKS • Wajib • Semester III (Kelompok: Multimedia) |
-| **Bentuk & Metode** | Tutorial, Praktik • *Problem-Based Learning, Project-Based Learning* |
-| **Media** | Luring atau daring (pengembangan lokal dengan Cargo dan `rust-analyzer`) |
-| **Program Studi / Jurusan** | Sarjana Terapan (D4) Teknik Informatika - Teknik Komputer & Informatika |
-| **Penyusun** | Muhammad Rizqi Sholahuddin |
-| **Repositori Starter (GitHub)** | **[`kyeiki/25ti2103-alin`](https://github.com/kyeiki/25ti2103-alin.git)** (branch `main`) |
-| **Pengumpulan & Penilaian** | **Microsoft Teams (Assignments - LMS Kampus)** |
-
----
-
-## 1. Prasyarat dan Perangkat Lunak yang Diperlukan
-
-Pasang perangkat lunak berikut sebelum mulai. Petunjuk untuk Windows, macOS, dan Linux tersedia di [panduan instalasi](docs/PANDUAN_INSTALASI.md).
-
-### Perangkat Lunak Wajib
-1. **C/C++ Build Tools** *(untuk menautkan program Rust dan mengompilasi SQLite dengan fitur `bundled`)*:
-   - **Windows:** [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (centang beban kerja **"Desktop development with C++"**).
-   - **macOS:** Xcode Command Line Tools (`xcode-select --install`).
-   - **Linux (Ubuntu/Debian):** `sudo apt update && sudo apt install -y build-essential pkg-config curl`.
-2. **Rust & Cargo:** Unduh melalui [rustup.rs](https://rustup.rs/) (`rustup-init.exe` di Windows, atau skrip `curl` di macOS/Linux).
-3. **Target WebAssembly (`wasm32-unknown-unknown`):**
-   ```bash
-   rustup target add wasm32-unknown-unknown
-   ```
-4. **`wasm-pack`:** Unduh installer (`wasm-pack-init.exe` untuk Windows atau skrip `init.sh` untuk macOS dan Linux) dari [wasm-bindgen.github.io/wasm-pack/installer/](https://wasm-bindgen.github.io/wasm-pack/installer/), atau pasang melalui Cargo dengan perintah berikut.
-   ```bash
-   cargo install wasm-pack
-   ```
-5. **Git:** Unduh di [git-scm.com/downloads](https://git-scm.com/downloads) untuk `git clone https://github.com/kyeiki/25ti2103-alin.git` (pengumpulan tugas & penilaian dilakukan melalui **Microsoft Teams**, bukan GitHub Classroom).
-6. **Peramban modern** (Chrome, Edge, Firefox, atau Safari) dan **koneksi internet saat kompilasi pertama** agar crate Rust dan `wasm-opt` dapat diunduh secara otomatis.
-
-### Disarankan / Opsional
-- **Visual Studio Code** ([code.visualstudio.com](https://code.visualstudio.com/)) + ekstensi **`rust-analyzer`** (untuk pelengkapan otomatis dan pemeriksaan kesalahan pada kode Rust).
-- **DB Browser for SQLite** ([sqlitebrowser.org/dl](https://sqlitebrowser.org/dl/)) atau ekstensi **SQLite Viewer** di VS Code untuk memeriksa isi berkas `server/game.db`.
-- SQLite dikompilasi bersama server melalui fitur `bundled` di `server/Cargo.toml`. Node.js tidak diperlukan.
-
----
-
-## 2. Struktur Proyek
-
-```text
-25ti2103-alin/
-├── migrations/
-│   └── 01_init.sql           # Skema SQLite awal (buat 02_xxx.sql untuk pembaruan)
-├── game_wasm/
-│   ├── Cargo.toml
-│   └── src/
-│       ├── linalg.rs         # [AREA KERJA UTAMA] Implementasi dan uji unit Bab 3
-│       └── lib.rs            # Engine GBA 240x160 (boleh dimodifikasi untuk tantangan)
-├── server/
-│   ├── Cargo.toml
-│   └── src/
-│       └── main.rs           # Backend Axum + koneksi SQLite (game.db)
-├── public/
-│   └── index.html            # Tampilan GBA responsif (Laptop & HP)
-└── docs/
-    ├── PANDUAN_INSTALASI.md           # Panduan instalasi (Windows, macOS, Linux)
-    └── JOBSHEET_BAB3_VECTOR_VALLEY.docx  # Lembar kerja mahasiswa (kode, tangkapan layar, dan analisis)
-```
-
----
-
-## 3. Alur Kerja & Cara Menjalankan
-
-### Langkah 0: Klon Starter Kit dari GitHub
-
-```bash
-git clone https://github.com/kyeiki/25ti2103-alin.git
-cd 25ti2103-alin
-```
-
-### Langkah 1: Implementasikan dan Uji Fungsi Vektor (`cargo test`)
-
-Buka `game_wasm/src/linalg.rs` dan lengkapi seluruh fungsi bertanda `todo!()`. Jalankan perintah berikut untuk menguji implementasimu.
-
-```bash
+```sh
+rustup target add wasm32-unknown-unknown
 cd game_wasm
-cargo test
-```
-
-Pastikan seluruh uji unit berstatus **`ok`** sebelum melanjutkan.
-
-### Langkah 2: Kompilasi ke WebAssembly
-
-Kompilasi kode Rust ke folder `public/pkg`:
-
-```bash
+cargo test --locked
 wasm-pack build --target web --out-dir ../public/pkg
-```
-
-*(Ulangi perintah ini setiap kali kamu mengubah kode di dalam folder `game_wasm/`).*
-
-### Langkah 3: Jalankan Server dengan SQLite
-
-```bash
 cd ../server
-cargo run
+cargo run --locked
 ```
 
-Buka **`http://localhost:3000`** di peramban laptop. Untuk mencoba tombol arah virtual di ponsel, akses alamat IP lokal laptop dari jaringan Wi-Fi yang sama.
+Tes latihan dapat gagal selama fungsi masih berupa stub. Setelah mengubah `matrix_lab.rs`, jalankan kembali tes dan build WASM. Hentikan server dengan Ctrl+C, lalu jalankan kembali `cargo run --locked` dari `server` agar pemeriksa jawaban native juga dikompilasi ulang. Muat ulang halaman sebelum menguji panel. Biarkan proses server berjalan selama bermain.
 
-Isi nama pengguna dan kata sandi akun uji, misalnya `uji-vector` dan `Vector-Uji-2026!`. Kedua kolom wajib diisi. SQLite menyimpan hash kata sandi yang dihasilkan dengan Argon2id. Klik **Simpan ke SQLite**, nyalakan ulang server, lalu login kembali dengan kredensial yang sama untuk memulai sesi baru dan memuat posisi terakhir.
+Buka [game mahasiswa](http://localhost:43106/). Contoh akun lokal menggunakan nama `uji-sprint04` dan kata sandi `Vector-Uji-04!`. Login pertama dengan nama baru membuat akun. Pakai nama unik bila contoh sudah dipakai, lalu gunakan kembali nama dan kata sandi yang sama saat memeriksa progres. Basis data lokal berada di `server/game.db`.
 
----
+## Dari pelataran ke basement
 
-## 4. Daftar Tugas Wajib (Sprint 1 - Bab 3)
+1. Coba gerakkan Penjinak ke empat arah utama dan empat diagonal dengan WASD atau tombol panah. Di pelataran, dekati papan POLBAN, Trainer, atau slime liar. Tekan **E** atau gunakan tombol interaksi di layar. Coba duel Trainer, prediksi peluang serangan, atau lemahkan slime liar hingga setengah HP atau kurang sebelum memilih **Tangkap**.
+2. Untuk praktikum basement, langsung dekati tangga di samping menara dan gunakan interaksi. Akun baru dapat masuk tanpa menyelesaikan duel atau mengimpor save Sprint 03. Pelataran memakai runtime WASM Sprint 03 yang sudah disediakan dalam `public/legacy/`.
+3. Di basement, selesaikan brankas determinan dan invers (B1), panel SPL (B2), lift cross product (B3), serta panel rank dan nulitas (B4). Salin data soal dari panel sebelum menghitung. Periksa kembali urutan baris, kolom, dan vektor saat memasukkan jawaban.
+4. Uji satu percobaan keliru dan satu percobaan benar. Setelah menyelesaikan ruangan, hentikan dan jalankan lagi server dari folder `server`, lalu masuk dengan akun yang sama untuk memeriksa progres.
+5. Setelah keempat panel terverifikasi, dekati tangga di kanan B4 dan pilih **Naik ke menara** atau tekan **E**. Untuk membuka menara, jalankan `vector-valley-starter-sprint5` pada port bawaan `43108` dari terminal lain. Ikuti petunjuk build dan startup Sprint 05, lalu coba tangga lagi. Menara memakai login dan progres Sprint 05 yang tersimpan di paketnya sendiri.
 
-### Bagian A: Implementasi Vektor (`game_wasm/src/linalg.rs`)
+## Panduan pengisian jobsheet
 
-Lengkapi enam fungsi berikut sesuai materi Bab 3 buku Howard Anton:
+Isi setiap tabel pada jobsheet langsung di kolom isian bertanda `【...】`. Ganti tanda centang kosong `☐` menjadi `✓` hanya setelah itemnya benar-benar selesai dan buktinya sudah ada di jobsheet. Ikuti pola berikut untuk tiap tabel.
 
-1. `Vec2::dot` - Menghitung hasil kali titik (*dot product*) $\mathbf{u} \cdot \mathbf{v}$.
-2. `Vec2::norm` - Menghitung norma Euclidean $\|\mathbf{v}\|$.
-3. `Vec2::normalize` - Menghasilkan vektor satuan $\frac{\mathbf{v}}{\|\mathbf{v}\|}$ (kembalikan `(0, 0)` jika norma vektor $< 10^{-6}$).
-4. `Vec2::project_onto` - Menghitung proyeksi ortogonal $\text{proj}_{\mathbf{a}}\mathbf{u} = \frac{\mathbf{u} \cdot \mathbf{a}}{\|\mathbf{a}\|^2}\mathbf{a}$.
-5. `Vec2::slide_along_wall` - Menghitung vektor kecepatan sejajar dinding dengan mengurangi komponen yang sejajar dengan vektor normal dinding ($\mathbf{v} - \text{proj}_{\mathbf{n}}\mathbf{v}$).
-6. `trainer_can_see` - Menentukan apakah pemain berada dalam jangkauan dan sudut pandang Trainer. Gunakan norma vektor untuk jarak dan hasil kali titik untuk memperoleh $\cos\theta$.
-
-Di lantai es (tile 2), pemain mempertahankan kecepatan saat tombol arah dilepas. Saat tombol arah ditekan, kecepatan diinterpolasi menuju nilai target.
-
-### Bagian B: Pembaruan Skema SQLite (`migrations/` & `server/`)
-
-1. Buat berkas migrasi baru `migrations/02_add_stats.sql` untuk menambahkan minimal **1 kolom baru** di tabel `player_saves` (contoh: `spotted_count INTEGER DEFAULT 0` untuk mencatat berapa kali pemain terdeteksi oleh Trainer, atau `distance_walked REAL DEFAULT 0.0`).
-2. Perbarui `server/src/main.rs` dan `public/index.html` agar nilai kolom baru ikut disimpan saat tombol **Simpan ke SQLite** ditekan dan dimuat kembali saat pengguna login kembali.
-
----
-
-## 5. Tantangan Modifikasi Vektor (Pilih Minimal 1)
-
-Modifikasi `game_wasm/src/lib.rs` (dan/atau `public/index.html`) dengan menambahkan minimal **satu** fitur gameplay baru berbasis konsep vektor:
-
-* **Opsi 1 - Wind Zone / Arus Sungai:** Tambahkan *tile* baru (`3`) pada `MAP` yang memberikan vektor gaya dorong konstan $\mathbf{w} = (w_x, w_y)$ ke kecepatan pemain setiap frame.
-* **Opsi 2 - NPC Trainer Patroli:** Buat NPC Trainer bergerak bolak-balik antara dua posisi $\mathbf{p}_1$ dan $\mathbf{p}_2$, lalu perbarui `trainer_dir` secara dinamis mengikuti vektor satuan arah geraknya.
-* **Opsi 3 - Custom Map & Obstacle:** Rancang ulang `MAP` menjadi puzzle lantai es (momentum dan interpolasi kecepatan) yang memuat rintangan dinding (proyeksi ortogonal) dan minimal dua NPC Trainer yang memiliki sudut pandang berbeda.
-* **Opsi 4 - Visualisasi Vektor / Sprite AI (Bonus):** Ganti kotak warna dengan *spritesheet* 16×16 yang dibuat dengan AI, atau gambar garis vektor arah hadap Trainer langsung di *framebuffer*.
-
----
-
-## 6. Rubrik Penilaian (Microsoft Teams)
-
-Penilaian dilakukan melalui **Microsoft Teams (Assignments)** berdasarkan 4 komponen berikut:
-
-| Kriteria | Bobot | Indikator Penilaian |
+| Tabel di jobsheet | Diisi dengan | Contoh isian |
 | --- | --- | --- |
-| **Kebenaran Matematika (`linalg.rs`)** | **40%** | Seluruh uji unit lulus saat `cargo test` dijalankan dengan kode pengujian asli. Rumus sesuai dengan Bab 3 buku Howard Anton. |
-| **Fungsionalitas Game (WASM)** | **20%** | Game berhasil dikompilasi ke WASM, karakter bergerak mulus dan meluncur di lantai es, serta tanda `!` muncul saat Trainer mendeteksi pemain. |
-| **Pembaruan dan Persistensi SQLite** | **20%** | Berkas migrasi baru valid. Hash kata sandi dan nilai kolom baru tersimpan di `game.db`. Progres dapat dimuat setelah server dinyalakan ulang dan pengguna login kembali. |
-| **Modifikasi Kreatif Berbasis Vektor** | **20%** | Minimal satu modifikasi berfungsi dan konsep vektornya dijelaskan di `README.md` serta lembar kerja mahasiswa. |
+| Identitas (bagian 1.1) | Data diri dan akun uji yang benar-benar Anda pakai. | Nama: `Budi Santoso`, NIM: `211524001`, Username: `budi-211524001`, Nama file: `Sprint04_211524001_BudiSantoso.docx` |
+| Cek lingkungan (bagian 1.3) | Output asli perintah cek, lalu beri tanda `✓`. | `rustc --version` menghasilkan `rustc 1.84.0` pada kolom versi, kolom status diberi `✓` |
+| Jawaban panel (bagian 3.1) | Tangkapan layar respons tiap panel, tempel langsung menggantikan tanda `【...】`. | Baris B1: layar saat brankas terbuka; baris Uji penolakan: layar panel saat jawaban ditolak, diambil sebelum mencoba lagi |
+| Progres restart (bagian 4.1) | Satu tangkapan layar per kolom untuk seluruh ruangan, bukan per ruangan. | Kolom sebelum: layar berlabel `4/4 panel` sebelum server dimatikan; kolom sesudah: tampilan sama setelah login ulang dengan akun yang sama |
+| Kotak bukti 2.1, 3.1, 4.1 | Satu tangkapan layar per kotak, mengambil bagian yang disebut pada judul kotak. | Kotak 2.1: terminal berisi `test result: ok`; Kotak 4.1: tampilan pelataran setelah login ulang dengan label `4/4 panel` |
+| Satu perhitungan manual (bagian 5) | Data soal dari satu panel pilihan, langkah hitung tangan, hasil, dan perbandingan dengan respons panel. | Pilih B3: salin dua vektor panel, hitung tiga komponen `u × v`, tulis hasilnya, lalu catat `Panel menerima jawaban, lift bergerak` |
+| Checklist mandiri (bagian 6.1) | Tanda `✓` per baris setelah yakin buktinya sudah tertempel di lokasi yang disebut. | Baris 3 diberi `✓` setelah percobaan keliru terlihat di kotak bukti bagian 3 |
 
----
+Jangan ubah struktur tabel, bobot penilaian, atau rubrik dosen. Kolom `Nilai` dan `Skor` pada rubrik (bagian 6.2) dibiarkan kosong untuk dosen.
 
-## 7. Ketentuan Pengumpulan (Microsoft Teams)
+## Pengumpulan
 
-Pengumpulan dan penilaian tugas dilakukan melalui **Microsoft Teams (tab Assignments)** *(tidak menggunakan GitHub Classroom ataupun Pull Request ke repositori kelas)*.
-
-Unggah hasil pekerjaanmu pada penugasan di **Microsoft Teams** dengan menyertakan:
-
-1. **Arsip proyek kode sumber** (`.zip` berisi `game_wasm/`, `server/`, `public/`, `migrations/`, dan `README.md`). **Kecualikan folder `game_wasm/target/` dan `server/target/`** agar arsip lebih kecil. *(Opsional: kamu boleh mencantumkan tautan repositori GitHub pribadimu di catatan pengumpulan MS Teams atau Jobsheet jika menyimpan arsip kode di GitHub.)*
-2. **Berkas `server/game.db`** hasil pengujianmu sendiri di dalam paket pengumpulan (berisi minimal satu akun dengan nama atau NIM-mu, serta kolom baru hasil migrasi SQLite). *(Catatan: apabila kamu juga meng-commit ke Git pribadi, file `.db` ada di `.gitignore`, sehingga perlu ditambahkan eksplisit dengan `git add -f server/game.db`.)*
-3. **Penjelasan singkat (3-5 kalimat)** di bagian bawah `README.md` (dan pada Isian 5.1 di Jobsheet) mengenai **modifikasi vektor** yang kamu buat.
-4. **Berkas [`docs/JOBSHEET_BAB3_VECTOR_VALLEY.docx`](docs/JOBSHEET_BAB3_VECTOR_VALLEY.docx)** yang telah diisi lengkap (potongan kode, tangkapan layar yang menunjukkan terminal, peramban, dan isi `game.db`, serta jawaban analisis).
-
----
-
-## 8. Implementasi dan Modifikasi Vektor
-Pada proyek Mochi Cat Delivery dilakukan pengembangan fitur permainan dengan menerapkan konsep vektor Euclidean. Fitur Wind Zone menggunakan penjumlahan vektor untuk menambahkan gaya angin sebesar (0.0, 0.45) pada kecepatan pemain, sedangkan NPC Trainer Patrol menggunakan pengurangan dan normalisasi vektor untuk menentukan arah pergerakan Corgi di antara dua titik tujuan. Pengembangan Custom Map & Obstacle dilakukan sebagian dengan memanfaatkan konsep vektor pada pergerakan di lantai es dan mekanisme geser saat terjadi tabrakan dengan dinding. Selain itu, visualisasi vektor diterapkan melalui garis yang menunjukkan arah hadap Corgi dan arah kecepatan Mochi, sementara dot product dan norma Euclidean digunakan untuk mendukung deteksi pemain berdasarkan jarak dan sudut pandang Corgi. Hasil pengujian menunjukkan bahwa fitur Wind Zone, pergerakan karakter di lantai es, mekanisme geser saat menabrak dinding, patroli dan deteksi pemain oleh Corgi, serta penyimpanan dan pemuatan data permainan berhasil berjalan sesuai harapan.
-
----
-
-# Identitas Kelompok
-Kelompok : 6
-Kelas    : 2C-TI4
-| No | Nama | NIM |
-| 1. | Falisha Reyhana | 251524067 | 
-| 2. | Nesya Fadillah Kinantiasa | 251524081 |
-| 3. | Salsabila Ramdhani Zahra | 251524086|
+Sprint 04 berlangsung satu pekan. Kumpulkan satu jobsheet untuk keempat ruangan. Sertakan satu contoh perhitungan manual, hasil tes Rust, dan bukti permainan sesuai petunjuk pada jobsheet. Unggah jobsheet `.docx` dan kode sumber latihan ke tugas Sprint 04 di Microsoft Teams, pilih **Turn in / Serahkan**, lalu periksa status penyerahan.
