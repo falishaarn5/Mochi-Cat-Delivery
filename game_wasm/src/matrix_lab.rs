@@ -348,9 +348,33 @@ pub fn solve_spl_non_homogen(a: &Matrix, b: &[f64]) -> NonHomogenSolution {
 
     NonHomogenSolution::Unique(solution)
 }
-pub fn solve_spl_homogen(_a: &Matrix) -> HomogenSolution {
-    todo!("Jika ada variabel bebas, kembalikan satu vektor kernel bukan nol.")
+
+pub fn solve_spl_homogen(a: &Matrix) -> HomogenSolution {
+    let (rref, pivots) = a.rref_with_pivots(a.cols);
+
+    // Jika semua kolom memiliki pivot,
+    // solusi yang diperoleh hanya solusi trivial.
+    if pivots.len() == a.cols {
+        return HomogenSolution::TrivialOnly;
+    }
+
+    // Mencari kolom variabel bebas pertama.
+    let free_col = (0..a.cols)
+        .find(|col| !pivots.contains(col))
+        .unwrap();
+
+    // Membentuk salah satu vektor solusi non-trivial.
+    let mut solution = vec![0.0; a.cols];
+    solution[free_col] = 1.0;
+
+    // Menentukan nilai variabel pivot.
+    for (row, &pivot_col) in pivots.iter().enumerate() {
+        solution[pivot_col] = -rref.get(row, free_col);
+    }
+
+    HomogenSolution::NonTrivial(solution)
 }
+
 pub fn cross_product_3d(_a: [f64; 3], _b: [f64; 3]) -> [f64; 3] {
     todo!("Hitung hasil kali silang dengan kaidah tangan kanan.")
 }
