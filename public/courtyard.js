@@ -7,7 +7,8 @@ const WIDTH = 240;
 const HEIGHT = 160;
 const SPAWN = [23, 14];
 const STAIRS = { x: 24, y: 16 };
-const SIGNPOST = { x: 22, y: 14, type: 'signpost' };
+const TOWER_DOOR = { x: 23, y: 13 };
+const SIGNPOST = { x: 21, y: 14, type: 'signpost' };
 
 export const encounterNames = Object.freeze(['Trainer', 'Slime Lumut', 'Slime Embun', 'Slime Senja']);
 
@@ -126,7 +127,18 @@ function drawGround(ctx, tx, ty, time) {
   const fleckX = x + 3 + ((seed >>> 5) % 8);
   const fleckY = y + 3 + ((seed >>> 12) % 9);
 
-  if (tx === STAIRS.x && ty === STAIRS.y) {
+  if (tx === TOWER_DOOR.x && ty === TOWER_DOOR.y) {
+    // Arched double door into the tower, framed in stone with a brass keystone.
+    rect(ctx, '#2c3242', x, y, 16, 16);
+    rect(ctx, '#8f9bb6', x, y, 2, 16); rect(ctx, '#8f9bb6', x + 14, y, 2, 16);
+    rect(ctx, '#8f9bb6', x, y, 16, 2);
+    rect(ctx, '#5a3d2b', x + 2, y + 3, 12, 13);
+    rect(ctx, '#7a5538', x + 3, y + 4, 10, 11);
+    rect(ctx, '#2a1c14', x + 7, y + 4, 2, 11);
+    for (const dy of [6, 10]) { rect(ctx, '#3f2a1c', x + 3, y + dy, 4, 1); rect(ctx, '#3f2a1c', x + 9, y + dy, 4, 1); }
+    rect(ctx, '#e2bf7b', x + 6, y, 4, 3);
+    rect(ctx, '#e2bf7b', x + 5, y + 9, 1, 1); rect(ctx, '#e2bf7b', x + 10, y + 9, 1, 1);
+  } else if (tx === STAIRS.x && ty === STAIRS.y) {
     // Cool stone steps descend between brass-capped rails into the dark opening.
     rect(ctx, '#43565b', x, y, 16, 16);
     rect(ctx, '#222c39', x + 2, y + 1, 12, 13);
@@ -365,6 +377,10 @@ export class Courtyard {
 
   nearStairs() {
     return Math.abs(this.player.x - STAIRS.x) + Math.abs(this.player.y - STAIRS.y) <= 1;
+  }
+
+  nearTowerDoor() {
+    return Math.abs(this.player.x - TOWER_DOOR.x) + Math.abs(this.player.y - TOWER_DOOR.y) <= 1;
   }
 
   nearSignpost() {

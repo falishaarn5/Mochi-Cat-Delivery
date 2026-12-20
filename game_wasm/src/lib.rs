@@ -1,7 +1,7 @@
-pub mod matrix_lab;
+pub mod tower;
 
-use matrix_lab::*;
 use serde::Serialize;
+use tower::*;
 use wasm_bindgen::prelude::*;
 
 #[derive(Serialize)]
@@ -14,35 +14,57 @@ struct Problem {
     fields: Vec<Field>,
 }
 
-fn problem(room: u32) -> Problem {
-    let (prompt, labels, shape) = match room {
-        1 => ("A = [[0,2,0],[1,3,0],[0,1,1]]. Hitung determinan A dan entri invers A. Gunakan titik desimal.", &["det(A)"][..], Some(("A⁻¹",3,3))),
-        2 => ("I: x + 2y = 0, 2x − y = 5. II: x + 2y = 3, 2x + 4y = 6. III: x + 2y = 3, 2x + 4y = 7. Tulis jenis setiap SPL (unik / tak hingga / tidak konsisten) dan solusi I. Untuk sistem homogen dengan koefisien II, berikan satu vektor solusi bukan nol.", &["Jenis I","x (I)","y (I)","Jenis II","Jenis III","x (homogen)","y (homogen)"][..], None),
-        3 => ("Lift memakai arah a × b, dengan a = (2, −1, 3) dan b = (1, 4, −2). Masukkan ketiga komponen menurut kaidah tangan kanan.", &["x","y","z"][..], None),
-        4 => ("A = [[1,2,−1],[2,4,−2]]. Hitung rank, nulitas, dan semua entri transpos A.", &["Rank","Nulitas"][..], Some(("Aᵀ",3,2))),
-        _ => ("Ruangan tidak dikenal.", &[][..], None),
-    };
-    let mut fields: Vec<_> = labels
-        .iter()
+// Soal per tingkat. Angka di sini sengaja berbeda dari contoh di jobsheet dan unit test,
+// agar mahasiswa tetap menghitung sendiri.
+const CRYSTALS: (Vec3, Vec3, Vec3) = ([3.0, 4.0, 0.0], [7.0, 1.0, 0.0], [10.0, 1.0, 5.0]);
+const MIRROR: Mat2 = [[2.0, 1.0], [1.0, 2.0]];
+const BEAM: [f64; 2] = [2.0, -1.0];
+const CONTROL_M: Mat2 = [[1.0, 3.0], [2.0, 1.0]];
+const CONTROL_B: Mat2 = [[0.0, 1.0], [1.0, 0.0]];
+const SHIELD: Mat2 = [[4.0, 1.0], [2.0, 3.0]];
+
+fn labels(list: &[&str]) -> Vec<Field> {
+    list.iter()
         .map(|s| Field {
             label: s.to_string(),
         })
-        .collect();
-    if let Some((name, rows, cols)) = shape {
-        for i in 1..=rows {
-            for j in 1..=cols {
-                fields.push(Field {
-                    label: format!("{name} [{i},{j}]"),
-                });
-            }
-        }
-    }
+        .collect()
+}
+
+fn problem(floor: u32) -> Problem {
+    let (prompt, fields) = match floor {
+        1 => (
+            "Zona A: aturan z = 0. Zona B: aturan x + y + z = 2. Zona C: aturan semua komponen bilangan bulat.\n\
+             Manakah zona yang memenuhi syarat subruang pada sampel yang diuji? Tulis ya atau tidak untuk setiap zona.\n\
+             Kristal: v1 = (3, 4, 0), v2 = (7, 1, 0), v3 = (10, 1, 5).\n\
+             Tulis hasil Gram-Schmidt e1, e2, e3. Gunakan titik desimal.",
+            labels(&[
+                "Zona A subruang? (ya/tidak)", "Zona B subruang? (ya/tidak)", "Zona C subruang? (ya/tidak)",
+                "e1 x", "e1 y", "e1 z", "e2 x", "e2 y", "e2 z", "e3 x", "e3 y", "e3 z",
+            ]),
+        ),
+        2 => (
+            "Cermin A = [[2, 1], [1, 2]] dan laser v = (2, -1). Hitung arah pantulan A v.\n\
+             Panel kontrol: T(M) = A M B dengan M = [[1, 3], [2, 1]] dan B = [[0, 1], [1, 0]].\n\
+             Tulis hasil T(M) per baris. Gunakan titik desimal.",
+            labels(&["A v x", "A v y", "T(M) [1,1]", "T(M) [1,2]", "T(M) [2,1]", "T(M) [2,2]"]),
+        ),
+        3 => (
+            "Perisai Guardian: A = [[4, 1], [2, 3]].\n\
+             Hitung kedua nilai eigen dari det(A - lambda I) = 0, lalu satu vektor eigen untuk masing-masing.\n\
+             Nilai eigen ditulis menaik. Vektor eigen boleh dikalikan skalar selama normanya lebih dari 0.000001.",
+            labels(&[
+                "lambda 1", "lambda 2", "vektor eigen 1 x", "vektor eigen 1 y", "vektor eigen 2 x", "vektor eigen 2 y",
+            ]),
+        ),
+        _ => ("Tingkat tidak dikenal.", Vec::new()),
+    };
     Problem { prompt, fields }
 }
 
 #[wasm_bindgen]
-pub fn lab_problem(room: u32) -> String {
-    serde_json::to_string(&problem(room)).expect("serializable problem")
+pub fn tower_problem(floor: u32) -> String {
+    serde_json::to_string(&problem(floor)).expect("serializable problem")
 }
 
 fn numbers(fields: &[String]) -> Option<Vec<f64>> {
@@ -54,121 +76,163 @@ fn numbers(fields: &[String]) -> Option<Vec<f64>> {
 fn near(x: f64, y: f64) -> bool {
     (x - y).abs() <= EPS
 }
-fn matches_values(fields: &[String], expected: &[f64]) -> bool {
+// Jawaban ya/tidak untuk tiga zona. Masukan selain "ya" dan "tidak" ditolak.
+fn matches_zone_answers(fields: &[String], expected: [bool; 3]) -> bool {
     fields.len() == expected.len()
-        && numbers(fields).is_some_and(|v| v.iter().zip(expected).all(|(&x, &y)| near(x, y)))
+        && fields.iter().zip(expected).all(|(answer, expected)| {
+            match answer.trim().to_ascii_lowercase().as_str() {
+                "ya" | "iya" => expected,
+                "tidak" => !expected,
+                _ => false,
+            }
+        })
 }
-fn safe(room_fields: &[String]) -> bool {
-    let a = Matrix::new(3, 3, vec![0., 2., 0., 1., 3., 0., 0., 1., 1.]);
-    let (Some(det), Some(inv)) = (a.det_obe(), a.inverse_gauss_jordan()) else {
-        return false;
-    };
-    if inv.rows != a.rows
-        || inv.cols != a.cols
-        || !matches_values(&room_fields[..1], &[det])
-        || !matches_values(&room_fields[1..], &inv.data)
-    {
-        return false;
-    }
-    a.multiply(&inv).is_some_and(|m| {
-        m.rows == a.rows
-            && m.cols == a.cols
-            && (0..m.rows)
-                .all(|i| (0..m.cols).all(|j| near(m.get(i, j), if i == j { 1. } else { 0. })))
-    })
-}
-fn kind(solution: &NonHomogenSolution) -> &'static str {
-    match solution {
-        NonHomogenSolution::Unique(_) => "unik",
-        NonHomogenSolution::Infinite => "tak hingga",
-        NonHomogenSolution::Inconsistent => "tidak konsisten",
-    }
-}
-fn kernel_vector(a: &Matrix, v: &[f64]) -> bool {
-    if v.len() != a.cols || !v.iter().all(|x| x.is_finite()) {
-        return false;
-    }
-    let scale = v.iter().map(|x| x.abs()).fold(0.0, f64::max);
-    scale > 0.0
-        && (0..a.rows).all(|i| near((0..a.cols).map(|j| a.get(i, j) * (v[j] / scale)).sum(), 0.0))
-}
-fn systems(fields: &[String]) -> bool {
-    let a = Matrix::new(2, 2, vec![1., 2., 2., -1.]);
-    let b = Matrix::new(2, 2, vec![1., 2., 2., 4.]);
-    let first = solve_spl_non_homogen(&a, &[0., 5.]);
-    let second = solve_spl_non_homogen(&b, &[3., 6.]);
-    let third = solve_spl_non_homogen(&b, &[3., 7.]);
-    for (i, s) in [(0, &first), (3, &second), (4, &third)] {
-        if !fields[i].trim().eq_ignore_ascii_case(kind(s)) {
+
+// Jawaban Gram-Schmidt dinilai dari sifatnya, bukan dengan membandingkan angka,
+// karena basis ortonormal hanya tunggal sampai tanda. Syaratnya:
+// (1) ortonormal, (2) e1 sejajar v1, (3) span(e1, e2) sama dengan span(v1, v2),
+// dan (4) e3 sejajar normal bidang itu. Tanda setiap vektor basis bebas.
+fn is_gs_answer(basis: &[Vec3; 3], v: &(Vec3, Vec3, Vec3)) -> bool {
+    let d = |a: Vec3, b: Vec3| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let x = |a: Vec3, b: Vec3| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let tiny = |c: f64| c.abs() <= 1e-5;
+    for i in 0..3 {
+        if !tiny(d(basis[i], basis[i]) - 1.0) {
             return false;
         }
+        for j in i + 1..3 {
+            if !tiny(d(basis[i], basis[j])) {
+                return false;
+            }
+        }
     }
-    let (NonHomogenSolution::Unique(x), HomogenSolution::NonTrivial(w)) =
-        (first, solve_spl_homogen(&b))
-    else {
+    // e1 sejajar v1.
+    if !x(v.0, basis[0]).iter().all(|c| tiny(*c)) {
+        return false;
+    }
+    // span(e1, e2) sama dengan span(v1, v2): normal keduanya sejajar.
+    let n_in = x(v.0, v.1);
+    if !x(x(basis[0], basis[1]), n_in).iter().all(|c| tiny(*c)) {
+        return false;
+    }
+    // v3 harus berada di luar bidang, dan e3 sejajar normal bidang itu.
+    d(n_in, v.2).abs() > 1e-5 && x(n_in, basis[2]).iter().all(|c| tiny(*c))
+}
+
+fn floor1(fields: &[String]) -> bool {
+    let close = |a: f64, b: f64| (a - b).abs() <= 1e-5;
+    let a = |v: Vec3| close(v[2], 0.0);
+    let b = |v: Vec3| close(v[0] + v[1] + v[2], 2.0);
+    let c = |v: Vec3| v.iter().all(|x| close(*x, x.round()));
+    let samples = [[1.0, 2.0, 0.0], [0.0, 1.0, 0.0], [1.0, 1.0, 0.0], [0.0, 2.0, 1.0]];
+    let scalars = [-2.0, 0.5];
+    let expected = [
+        is_subspace_under_samples(a, &samples, &scalars),
+        is_subspace_under_samples(b, &samples, &scalars),
+        is_subspace_under_samples(c, &samples, &scalars),
+    ];
+    if !matches_zone_answers(&fields[..3], expected) {
+        return false;
+    }
+    let Some(basis) = gram_schmidt_3d(CRYSTALS.0, CRYSTALS.1, CRYSTALS.2) else {
         return false;
     };
-    matches_values(&fields[1..3], &x)
-        && kernel_vector(&b, &w)
-        && numbers(&fields[5..]).is_some_and(|v| kernel_vector(&b, &v))
+    if !is_gs_answer(&basis, &CRYSTALS) {
+        return false;
+    }
+    let Some(v) = numbers(&fields[3..]) else {
+        return false;
+    };
+    let mut submitted = [[0.0; 3]; 3];
+    for (i, x) in v.iter().enumerate() {
+        submitted[i / 3][i % 3] = *x;
+    }
+    is_gs_answer(&submitted, &CRYSTALS)
 }
+
+fn close_values(got: &[f64], expected: &[f64]) -> bool {
+    got.len() == expected.len() && got.iter().zip(expected).all(|(&x, &y)| near(x, y))
+}
+
+fn reflected_beam() -> [f64; 2] {
+    apply_linear_transform([MIRROR[0][0], MIRROR[1][0]], [MIRROR[0][1], MIRROR[1][1]], BEAM)
+}
+
+/// Arah laser untuk ditampilkan setelah server memverifikasi lantai 2.
 #[wasm_bindgen]
-pub fn lab_check(room: u32, answers_json: &str) -> bool {
+pub fn tower_beam() -> String {
+    serde_json::to_string(&reflected_beam()).expect("serializable beam")
+}
+
+fn floor2(fields: &[String]) -> bool {
+    let Some(v) = numbers(fields) else {
+        return false;
+    };
+    let reflected = reflected_beam();
+    let got = apply_matrix_operator(MIRROR, CONTROL_M, CONTROL_B);
+    let got = [got[0][0], got[0][1], got[1][0], got[1][1]];
+    close_values(&v[..2], &reflected) && close_values(&v[2..], &got)
+}
+
+fn floor3(fields: &[String]) -> bool {
+    let Some(v) = numbers(fields) else {
+        return false;
+    };
+    let (l1, l2) = (v[0], v[1]);
+    Some((l1, l2)) == eigenvalues_2x2(SHIELD)
+        && verify_eigenvector(SHIELD, l1, [v[2], v[3]], EPS)
+        && verify_eigenvector(SHIELD, l2, [v[4], v[5]], EPS)
+}
+
+#[wasm_bindgen]
+pub fn tower_check(floor: u32, answers_json: &str) -> bool {
     let Ok(fields) = serde_json::from_str::<Vec<String>>(answers_json) else {
         return false;
     };
-    if fields.len() != problem(room).fields.len() {
+    if fields.len() != problem(floor).fields.len() {
         return false;
     }
-    match room {
-        1 => safe(&fields),
-        2 => systems(&fields),
-        3 => {
-            let cross = cross_product_3d([2., -1., 3.], [1., 4., -2.]);
-            cross.iter().any(|x| x.abs() > EPS) && matches_values(&fields, &cross)
-        }
-        4 => {
-            let a = Matrix::new(2, 3, vec![1., 2., -1., 2., 4., -2.]);
-            let (rank, nullity) = a.rank_and_nullity();
-            let t = a.transpose();
-            rank <= a.rows
-                && rank.checked_add(nullity) == Some(a.cols)
-                && (t.rows, t.cols) == (a.cols, a.rows)
-                && matches_values(&fields[..2], &[rank as f64, nullity as f64])
-                && matches_values(&fields[2..], &t.data)
-        }
+    match floor {
+        1 => floor1(&fields),
+        2 => floor2(&fields),
+        3 => floor3(&fields),
         _ => false,
     }
 }
 
 #[cfg(test)]
-mod panel_tests {
+mod contract_tests {
     use super::*;
+
+    // Tes ini hanya memeriksa kontrak antarmuka. Jawaban panel yang benar tidak
+    // ditulis di sini, dan berasal dari fungsi yang Anda implementasikan di tower.rs.
     #[test]
-    fn public_contract_and_invalid_submissions() {
-        for (room, count) in [(1, 10), (2, 7), (3, 3), (4, 8)] {
-            let p: serde_json::Value = serde_json::from_str(&lab_problem(room)).unwrap();
-            assert_eq!(p.as_object().unwrap().len(), 2);
-            assert!(!p["prompt"].as_str().unwrap().is_empty());
-            let fields = p["fields"].as_array().unwrap();
-            assert_eq!(fields.len(), count);
-            assert!(fields
-                .iter()
-                .all(|f| f.as_object().unwrap().len() == 1
-                    && !f["label"].as_str().unwrap().is_empty()));
-            for bad in ["{}", "[]", "null", "[1,2,3]", "invalid"] {
-                assert!(!lab_check(room, bad));
-            }
-            for bad in ["0", "NaN", "inf", ""] {
-                assert!(!lab_check(
-                    room,
-                    &serde_json::to_string(&vec![bad; count]).unwrap()
-                ));
-            }
+    fn problem_exposes_the_expected_number_of_fields() {
+        assert_eq!(problem(1).fields.len(), 12);
+        assert_eq!(problem(2).fields.len(), 6);
+        assert_eq!(problem(3).fields.len(), 6);
+    }
+
+    #[test]
+    fn prompts_state_the_puzzle_data() {
+        for floor in 1..=3 {
+            assert!(!problem(floor).prompt.is_empty());
+            assert!(problem(floor).fields.iter().all(|f| !f.label.is_empty()));
         }
-        for room in [0, 5, u32::MAX] {
-            assert!(problem(room).fields.is_empty());
-            assert!(!lab_check(room, "[]"));
+    }
+
+    #[test]
+    fn malformed_input_is_rejected_without_calling_student_code() {
+        for floor in 1..=3 {
+            for bad in ["{}", "[]", "null", "invalid"] {
+                assert!(!tower_check(floor, bad));
+            }
+            // Jumlah kolom yang salah harus ditolak sebelum fungsi latihan dipanggil.
+            assert!(!tower_check(floor, r#"["x"]"#));
+        }
+        for floor in [0, 4, u32::MAX] {
+            assert!(problem(floor).fields.is_empty());
+            assert!(!tower_check(floor, "[]"));
         }
     }
 }

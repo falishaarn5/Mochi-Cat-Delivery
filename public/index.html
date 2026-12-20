@@ -2,7 +2,7 @@
 <html lang="id">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vector Valley - Sprint 04</title>
+<title>Vector Valley - Sprint 05</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,sans-serif;background:#151a28;color:#f5f1e5}
 body{max-width:850px;margin:auto;padding:1.25rem}h1,h2,p{margin:.35rem 0 .75rem}h1{font-size:clamp(1.8rem,5vw,3rem)}
@@ -34,11 +34,11 @@ body:has(#login-view:not([hidden])){min-height:100dvh;display:grid;place-items:c
 #turn-summary{padding:.7rem .8rem;border-left:3px solid #e8be7c;background:#1c2536;margin:.75rem 0}#turn-summary p{margin:.2rem 0}
 @media(max-width:480px){#challenge{padding:.55rem}#challenge th,#challenge td{padding:.24rem .32rem}.encounter>div{min-width:0}}
 
-:root{background:#121b23;color:#f2eedf;font-family:"Segoe UI",system-ui,sans-serif}#overworld{background:#1c2b32;border-color:#43565c;padding:clamp(.65rem,2vw,1.25rem)}.map-head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:.8rem}.map-head small{color:#aad2c5;letter-spacing:.08em;text-transform:uppercase;font-size:.7rem;font-weight:700}.map-head h2{font-size:clamp(1.2rem,3vw,1.65rem);margin:.12rem 0 0}.map-head output{font:600 .82rem ui-monospace,monospace;color:#f1cb87;text-align:right}.dpad button:first-child,.dpad button:nth-child(2){grid-column:auto}.dpad button:nth-child(5){grid-column:3}.dpad button{min-height:40px}.game-viewport{outline:1px solid #53656b}#overworld p:last-child{margin-bottom:0}.map-controls{gap:.5rem}#lab-dialog{width:min(94vw,39rem);max-height:90dvh;padding:clamp(.9rem,3vw,1.65rem);background:#1e2c37;border:1px solid #819193;color:#f2eedf;border-radius:.65rem}#lab-dialog::backdrop{background:#071019cb}#lab-form{border:0;background:transparent;padding:0}#lab-prompt{white-space:pre-wrap;line-height:1.55}#lab-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:.5rem .8rem;margin-bottom:1rem}#lab-fields label{margin:0;font-size:.88rem}#lab-fields input{width:100%}#lab-status{color:#f4d081;margin-bottom:0}#lab-status:empty{display:none}
+:root{background:#121b23;color:#f2eedf;font-family:"Segoe UI",system-ui,sans-serif}#overworld{background:#1c2b32;border-color:#43565c;padding:clamp(.65rem,2vw,1.25rem)}.map-head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:.8rem}.map-head small{color:#aad2c5;letter-spacing:.08em;text-transform:uppercase;font-size:.7rem;font-weight:700}.map-head h2{font-size:clamp(1.2rem,3vw,1.65rem);margin:.12rem 0 0}.map-head output{font:600 .82rem ui-monospace,monospace;color:#f1cb87;text-align:right}.dpad button:first-child,.dpad button:nth-child(2){grid-column:auto}.dpad button:nth-child(5){grid-column:3}.dpad button{min-height:40px}.game-viewport{outline:1px solid #53656b}#overworld p:last-child{margin-bottom:0}.map-controls{gap:.5rem}#tower-dialog{width:min(94vw,39rem);max-height:90dvh;padding:clamp(.9rem,3vw,1.65rem);background:#1e2c37;border:1px solid #819193;color:#f2eedf;border-radius:.65rem}#tower-dialog::backdrop{background:#071019cb}#tower-form{border:0;background:transparent;padding:0}#tower-prompt{white-space:pre-wrap;line-height:1.55}#tower-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:.5rem .8rem;margin-bottom:1rem}#tower-fields label{margin:0;font-size:.88rem}#tower-fields input{width:100%}#tower-status{color:#f4d081;margin-bottom:0}#tower-status:empty{display:none}
 .login-scene{position:relative;isolation:isolate;background:#17252e;overflow:hidden}.login-scene canvas{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}.login-scene::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0d1923 0%,#0e1a25d4 19%,transparent 64%)}.login-scene small{color:#f1c27e}.login-scene h1{color:#fff5df;text-shadow:0 2px #17222c}@media(max-width:620px){.login-scene{min-height:12rem}.login-scene h1{padding:0}.login-scene canvas{object-position:center 44%}}
 </style>
 <div id="login-view">
-  <div class="login-scene"><canvas id="cover" width="240" height="160" aria-hidden="true"></canvas><small>Vector Valley · Sprint 04 · Laboratorium matriks</small><h1>Laboratorium Menara</h1></div>
+  <div class="login-scene"><canvas id="cover" width="240" height="160" aria-hidden="true"></canvas><small>Vector Valley · Sprint 05 · Puncak Menara</small><h1>Puncak Menara</h1></div>
   <form id="login" aria-labelledby="login-title">
     <h2 id="login-title">Login</h2>
     <label>Nama pengguna<input name="username" autocomplete="username" required></label>
@@ -50,7 +50,7 @@ body:has(#login-view:not([hidden])){min-height:100dvh;display:grid;place-items:c
 <p id="message" role="status"></p>
 <main id="game" hidden>
   <section id="overworld" aria-label="Peta Pelataran Menara">
-    <header class="map-head"><div><small id="map-region">Vector Valley</small><h2 id="map-title">Pelataran Menara</h2></div><output id="lab-count" aria-label="Panel terverifikasi"></output></header>
+    <header class="map-head"><div><small id="map-region">Vector Valley</small><h2 id="map-title">Pelataran Menara</h2></div><output id="tower-count" aria-label="Tingkat terverifikasi"></output></header>
     <canvas class="game-viewport" id="field" width="240" height="160" tabindex="0" aria-label="Peta. Gunakan WASD atau tombol panah untuk bergerak dan E untuk berinteraksi."></canvas>
     <div class="row map-controls">
       <div class="dpad" aria-label="Tombol arah">
@@ -65,7 +65,7 @@ body:has(#login-view:not([hidden])){min-height:100dvh;display:grid;place-items:c
       </div>
       <button type="button" id="interaction" class="primary" disabled>Interaksi (E)</button>
     </div>
-    <p><small id="map-help">Gunakan WASD, panah, atau tombol arah. Tangga laboratorium berada di tenggara papan POLBAN.</small></p>
+    <p><small id="map-help">Gunakan WASD, panah, atau tombol arah. Pintu menara berada tepat di depan titik awal.</small></p>
   </section>
   <section id="battle" hidden aria-labelledby="battle-title">
     <div class="encounter game-viewport">
@@ -105,35 +105,36 @@ body:has(#login-view:not([hidden])){min-height:100dvh;display:grid;place-items:c
 </main>
 <dialog id="sign-dialog" aria-labelledby="sign-title">
   <h2 id="sign-title">POLBAN ALIN MR</h2>
-  <p><strong>Bab 5 · Nilai eigen dan rantai Markov</strong></p>
-  <p>Vektor kolom <var>x</var> memuat peluang tiap keadaan. Matriks <var>P</var> memuat peluang perpindahan. Satu langkah menghasilkan <strong><var>x</var><sub>k+1</sub> = <var>P x</var><sub>k</sub></strong>.</p>
-  <p>Saat Trainer mulai dalam keadaan Serang, langkah pertama memberi peluang 80% Serang dan 20% Bertahan. Game mengambil sampel aksi dari peluang itu. Cuaca memakai cara yang sama dengan tiga keadaan.</p>
-  <p>Saat duel Trainer, baca distribusi saat ini dan matriks. Hitung peluang Serang berikutnya, bulatkan ke satu angka desimal, lalu masukkan persentasenya sebelum memilih aksi. Kosongkan untuk melewati. Setiap prediksi tepat bernilai satu poin meski aksi yang terambil adalah Bertahan. Skor dihitung ulang setiap duel.</p>
-  <p>Gunakan <strong>Hitung peluang stasioner</strong> untuk mencari distribusi yang tetap setelah dikalikan dengan <var>P</var>. Vektor itu memenuhi <var>Px</var> = <var>x</var> dengan nilai eigen 1.</p>
-  <form method="dialog"><button class="primary" autofocus>Tutup</button></form>
+  <p><strong>Bab 6 dan Bab 8 · Subruang, Gram-Schmidt, transformasi linear, dan nilai eigen</strong></p>
+  <p>Di Pelataran Menara kamu masih bisa menandingi Trainer, memprediksi peluang Serang, dan menangkap slime. Pelataran memakai aturan rantai Markov dari Sprint 3.</p>
+  <p><strong>Lantai 1 · Altar Ortonormal.</strong> Himpunan disebut subruang jika memuat vektor nol dan tertutup terhadap penjumlahan serta perkalian skalar. Tiga kristal diubah menjadi basis ortonormal dengan Gram-Schmidt: kurangi proyeksi pada vektor sebelumnya, lalu normalisasi.</p>
+  <p><strong>Lantai 2 · Ruang Cermin.</strong> Matriks <var>A</var> memetakan arah laser melalui <var>T</var>(<var>v</var>) = <var>A v</var>. Panel kontrol memakai <var>T</var>(<var>M</var>) = <var>A M B</var>, transformasi linear pada ruang matriks.</p>
+  <p><strong>Puncak · Guardian Eigen.</strong> Nilai eigen dicari dari <var>det</var>(<var>A</var> - λ<var>I</var>) = 0. Vektor eigen adalah penyelesaian tak nol dari (<var>A</var> - λ<var>I</var>)<var>x</var> = 0. Serangan biasa dipantulkan; serangan sepanjang arah vektor eigen menembus perisai.</p>
+  <p>Ada dua jalan masuk ke menara dari pelataran: pintu menara di depan titik awal, dan tangga basement. Keduanya menuju Lantai 1.</p>
+<form method="dialog"><button class="primary" autofocus>Tutup</button></form>
 </dialog>
-<dialog id="lab-dialog" aria-labelledby="lab-title">
-  <header class="map-head"><div><small id="lab-level"></small><h2 id="lab-title"></h2></div><button type="button" id="lab-close" aria-label="Tutup panel">Tutup</button></header>
-  <p id="lab-prompt"></p><form id="lab-form"><div id="lab-fields"></div><div class="row"><button class="primary" id="lab-submit">Periksa jawaban</button><button type="button" id="lab-retry" hidden>Coba simpan lagi</button></div></form>
-  <p id="lab-status" role="status"></p>
+<dialog id="tower-dialog" aria-labelledby="tower-title">
+  <header class="map-head"><div><small id="tower-level"></small><h2 id="tower-title"></h2></div><button type="button" id="tower-close" aria-label="Tutup panel">Tutup</button></header>
+  <p id="tower-prompt"></p><form id="tower-form"><div id="tower-fields"></div><div class="row"><button class="primary" id="tower-submit">Periksa jawaban</button><button type="button" id="tower-retry" hidden>Coba simpan lagi</button><button type="button" id="guardian-attack" hidden>Coba serangan biasa</button></div></form>
+  <p id="tower-status" role="status"></p>
 </dialog>
 <script type="module">
 import { Courtyard } from './courtyard.js';
-import { Basement, labComplete, rooms } from './basement.js';
+import { Tower, floors } from './tower.js';
 
 const el = (id) => document.getElementById(id);
 const login = el('login');
 const message = el('message');
 const companion = el('companion');
 const field = new Courtyard(el('field'));
-const basement = new Basement(el('field'));
-const cover = new Basement(el('cover'));
-cover.x = 7; cover.y = 6;
-const panel = el('lab-dialog');
-let underground = false, flags = {}, matrix, accountName, labPending, labSaving = false;
+const tower = new Tower(el('field'));
+const cover = new Tower(el('cover'));
+cover.enter(2);
+const panel = el('tower-dialog');
+const fromBasement = new URLSearchParams(location.search).get('entrance') === 'basement';
+// `inside` berarti Penjinak berada di dalam menara.
+let inside = false, flags = {}, matrix, accountName, towerPending, towerSaving = false;
 const interaction = el('interaction');
-const towerOrigin = 'http://localhost:43108';
-let checkingTower = false;
 const signDialog = el('sign-dialog');
 const directions = { ArrowUp: [0,-1], KeyW: [0,-1], ArrowLeft: [-1,0], KeyA: [-1,0], ArrowDown: [0,1], KeyS: [0,1], ArrowRight: [1,0], KeyD: [1,0] };
 const actions = [...document.querySelectorAll('[data-action]')];
@@ -151,47 +152,41 @@ let battleView = false;
 let saveStatus = 'Siap';
 
 function renderFieldStatus(state) {
-  const nearby = underground ? null : field.nearby();
-  const nearSign = !underground && field.nearSignpost();
-  const stairs = !underground && field.nearStairs();
-  const atPanel = underground && basement.nearPanel();
-  const atTowerStairs = underground && basement.nearTowerStairs();
-  const canWarp = atTowerStairs && labComplete(flags);
-  const room = rooms[basement.room];
-  const { x, y, cameraX, cameraY } = (underground ? basement : field).state();
-  const target = atPanel ? 'Panel matriks' : atTowerStairs ? 'Tangga menara' : stairs ? 'Tangga' : nearSign ? 'Papan POLBAN' : names[nearby] || '–';
+  const nearby = inside ? null : field.nearby();
+  const nearSign = !inside && field.nearSignpost();
+  const nearDoor = !inside && field.nearTowerDoor();
+  const nearStairs = !inside && field.nearStairs();
+  const atPanel = inside && tower.nearPanel();
+  const floor = floors[tower.floor];
+  const { x, y, cameraX, cameraY } = (inside ? tower : field).state();
+  const target = atPanel ? (tower.floor === 2 ? 'Guardian Eigen' : 'Panel menara') : nearDoor ? 'Pintu menara' : nearStairs ? 'Tangga basement' : nearSign ? 'Papan POLBAN' : names[nearby] || '–';
   const debug = `Petak (${x}, ${y}) · Kamera (${cameraX}, ${cameraY}) px · Mode ${battleView ? 'Tanding' : 'Eksplorasi'} · Terdekat ${target} · Simpan ${saveStatus}`;
   el('debug-status').textContent = battleView ? `${debug} · Giliran ${state.turn_no} · Serang / Bertahan ${percentages(state.probabilities)}` : debug;
-  interaction.disabled = checkingTower || !(atPanel || canWarp || stairs || nearSign || (nearby != null && !busy && !pending));
-  interaction.textContent = atPanel ? 'Buka panel (E)' : atTowerStairs ? 'Naik ke menara (E)' : stairs ? 'Turun ke laboratorium (E)' : nearSign ? 'Baca papan POLBAN (E)' : nearby == null ? 'Interaksi (E)' : nearby === 0 ? 'Tantang Trainer (E)' : `Dekati ${names[nearby]} (E)`;
-  el('map-title').textContent = underground ? room.name : 'Pelataran Menara';
+  interaction.disabled = !(atPanel || nearDoor || nearStairs || nearSign || (nearby != null && !busy && !pending));
+  interaction.textContent = atPanel ? (tower.floor === 2 ? 'Hadapi Guardian Eigen (E)' : 'Buka panel (E)') : nearDoor ? 'Masuk ke menara (E)' : nearStairs ? 'Turun ke basement (E)' : nearSign ? 'Baca papan POLBAN (E)' : nearby == null ? 'Interaksi (E)' : nearby === 0 ? 'Tantang Trainer (E)' : `Dekati ${names[nearby]} (E)`;
+  el('map-title').textContent = inside ? floor.name : 'Pelataran Menara';
   el('overworld').setAttribute('aria-label', el('map-title').textContent);
-  el('map-region').textContent = underground ? `Laboratorium Menara · B${basement.room+1}` : 'Vector Valley';
-  el('lab-count').textContent = `${rooms.filter(r => flags[r.flag]).length}/4 panel`;
-  if (!underground) {
-    el('map-help').textContent = 'Gunakan WASD, panah, atau tombol arah. Tangga laboratorium berada di tenggara papan POLBAN.';
-  } else {
-    const exit = basement.room === rooms.length - 1
-      ? (labComplete(flags) ? ' Dekati tangga di kanan dan tekan E untuk naik ke menara Sprint 05.' : ' Verifikasi keempat panel untuk membuka tangga menara di kanan.')
-      : (flags[room.flag] ? ' Pintu kanan terbuka.' : ' Pintu kanan terkunci.');
-    el('map-help').textContent = `Dekati panel di tengah dinding utara, lalu tekan E. Pintu kiri menuju ${basement.room ? 'ruang sebelumnya' : 'pelataran'}.${exit}`;
-  }
+  el('map-region').textContent = inside ? `Menara JTK · Lantai ${tower.floor + 1}` : 'Vector Valley';
+  el('tower-count').textContent = inside ? `${floors.filter(f => f.done(flags)).length}/3 tingkat` : '';
+  el('map-help').textContent = inside
+    ? `Injak petak bercahaya di tengah ruangan, lalu tekan E. Pintu kiri menuju ${tower.floor ? 'lantai sebelumnya' : 'pelataran'}.${tower.floor < 2 ? (floor.done(flags) ? ' Pintu kanan terbuka.' : ' Pintu kanan terkunci.') : (floor.done(flags) ? ' Guardian telah dikalahkan.' : '')}`
+    : 'Gunakan WASD, panah, atau tombol arah. Pintu menara berada tepat di depan titik awal. Tangga basement ada di tenggara papan POLBAN.';
 }
 
 function move(dx, dy) {
-  if (!engine || battleView || signDialog.open || panel.open || checkingTower) return;
-  if (underground) {
-    const transition = basement.move(dx,dy,flags);
-    if (transition === 'outside') underground = false;
-    message.textContent = transition === 'locked' ? 'Pintu terkunci. Verifikasi panel ruangan ini.' : '';
+  if (!engine || battleView || signDialog.open || panel.open) return;
+  if (inside) {
+    const transition = tower.move(dx,dy,flags);
+    if (transition === 'outside') inside = false;
+    message.textContent = transition === 'locked' ? 'Pintu terkunci. Selesaikan panel lantai ini.' : '';
   } else field.move(dx, dy);
   renderFieldStatus(snapshot());
 }
 
 function frame(time) {
-  if (!engine) cover.draw(time, {});
+  if (!engine) cover.draw(time, flags);
   if (engine && !battleView) {
-    if (underground) basement.draw(time, flags); else field.draw(time);
+    if (inside) tower.draw(time, flags); else field.draw(time);
   }
   requestAnimationFrame(frame);
 }
@@ -339,6 +334,7 @@ login.addEventListener('submit', async (event) => {
     await Promise.all([wasm.default(), matrix.default()]);
     const { state } = await api('/api/login', Object.fromEntries(new FormData(login)));
     flags = state;
+    updateBeam();
     accountName = login.elements.username.value.trim();
     const logs = await api('/api/battle-logs');
     engine = new wasm.Game(crypto.getRandomValues(new Uint32Array(1))[0], state.weather, Uint8Array.from(state.catches));
@@ -347,6 +343,7 @@ login.addEventListener('submit', async (event) => {
     login.reset();
     el('login-view').hidden = true;
     el('game').hidden = false;
+    if (fromBasement) enterTower();
     render();
     el('field').focus();
   } catch (error) {
@@ -373,36 +370,20 @@ function startEncounter() {
   render();
   (id === 0 ? prediction : actions[0]).focus();
 }
-async function warpToTower() {
-  checkingTower = true;
-  message.textContent = 'Memeriksa server Sprint 05…';
-  renderFieldStatus(snapshot());
-  try {
-    const response = await fetch(`${towerOrigin}/api/warp-ready`, {
-      credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!response.ok) throw new Error();
-    const ready = await response.json();
-    if (ready.sprint !== 5 || ready.entrance !== 'basement') throw new Error();
-    window.location.assign(`${towerOrigin}/?entrance=basement`);
-    message.textContent = '';
-  } catch {
-    message.textContent = `Sprint 05 belum dapat dijangkau di ${towerOrigin}. Buka paket vector-valley-starter-sprint5, build WASM dari folder game_wasm dengan \`wasm-pack build --target web --out-dir ../public/pkg\`, lalu jalankan \`cargo run --locked\` dari folder server. Biarkan server berjalan, lalu pilih Naik ke menara lagi.`;
-  } finally {
-    checkingTower = false;
-    renderFieldStatus(snapshot());
-    interaction.focus();
-  }
+function enterTower() {
+  tower.enter(0);
+  inside = true;
+  message.textContent = '';
 }
 function interact() {
-  if (!engine || battleView || signDialog.open || panel.open || checkingTower) return;
-  if (underground) {
-    if (basement.nearPanel()) openPanel();
-    else if (basement.nearTowerStairs() && labComplete(flags)) void warpToTower();
-    return;
+  if (!engine || battleView || signDialog.open) return;
+  if (panel.open) return;
+  if (inside) { if (tower.nearPanel()) openTowerPanel(); return; }
+  // Portal ganda: pintu menara adalah jalan masuk mandiri Sprint 5, tangga basement
+  // adalah jalan alternatif. Keduanya menuju Lantai 1 dan tidak memuat soal Sprint 04.
+  if (field.nearTowerDoor() || field.nearStairs()) {
+    enterTower(); render(); return;
   }
-  if (field.nearStairs()) { basement.enter(0); underground = true; message.textContent = ''; render(); return; }
   if (field.nearSignpost()) {
     signDialog.showModal();
   } else {
@@ -474,59 +455,87 @@ el('stationary').addEventListener('click', () => {
 });
 el('retry').addEventListener('click', savePending);
 
-const pendingKey = room => `vector-valley.lab.${accountName}.${room}`;
-function panelButtons() {
-  for (const input of el('lab-fields').querySelectorAll('input')) input.disabled = Boolean(labPending);
-  el('lab-submit').hidden = Boolean(labPending);
-  el('lab-retry').hidden = !labPending;
-  el('lab-retry').disabled = labSaving;
-  el('lab-close').disabled = labSaving;
-}
-function openPanel() {
-  const room = rooms[basement.room], id = basement.room+1;
+function updateBeam() {
+  tower.beam = null;
+  if (!flags.mirror_puzzle_solved) return;
   try {
-    const problem = JSON.parse(matrix.lab_problem(id));
-    labPending = JSON.parse(sessionStorage.getItem(pendingKey(id)) || 'null');
-    const previous = labPending ? JSON.parse(labPending.submitted_result) : [];
-    el('lab-title').textContent = room.name;
-    el('lab-level').textContent = `Panel B${id} · ${flags[room.flag] ? 'Terverifikasi' : 'Belum terverifikasi'}`;
-    el('lab-prompt').textContent = problem.prompt;
-    el('lab-fields').replaceChildren(...problem.fields.map(({label},i) => {
+    tower.beam = JSON.parse(matrix.tower_beam());
+  } catch (error) {
+    // Progres tetap dapat dimuat bila mahasiswa membuka kembali build yang belum selesai.
+    console.warn('Laser Ruang Cermin belum dapat digambar.', error);
+  }
+}
+const pendingKey = floor => `vector-valley.tower.${accountName}.${floor}`;
+function towerButtons() {
+  for (const input of el('tower-fields').querySelectorAll('input')) input.disabled = Boolean(towerPending);
+  el('tower-submit').hidden = Boolean(towerPending);
+  el('tower-retry').hidden = !towerPending;
+  el('tower-retry').disabled = towerSaving;
+  el('tower-close').disabled = towerSaving;
+  el('guardian-attack').hidden = tower.floor !== 2 || flags.tower_boss_defeated || Boolean(towerPending);
+}
+const floorName = floor => ['Lantai 1 · Altar Ortonormal','Lantai 2 · Ruang Cermin','Puncak · Guardian Eigen'][floor-1];
+const isBoss = floor => floor === 3;
+function openTowerPanel() {
+  const floor = tower.floor + 1;
+  try {
+    const problem = JSON.parse(matrix.tower_problem(floor));
+    towerPending = JSON.parse(sessionStorage.getItem(pendingKey(floor)) || 'null');
+    const previous = towerPending ? JSON.parse(towerPending.submitted_result) : [];
+    el('tower-title').textContent = floorName(floor);
+    el('tower-level').textContent = isBoss(floor)
+      ? (flags.tower_boss_defeated ? 'Guardian Eigen telah dikalahkan' : 'Perisai Guardian aktif')
+      : `${floors[floor-1].done(flags) ? 'Terverifikasi' : 'Belum terverifikasi'}`;
+    el('tower-prompt').textContent = problem.prompt;
+    el('tower-fields').replaceChildren(...problem.fields.map(({label},i) => {
       const row = document.createElement('label'), input = document.createElement('input');
       row.textContent = label; input.required = true; input.maxLength = 100; input.autocomplete = 'off'; input.value = previous[i] || ''; row.append(input); return row;
     }));
-    el('lab-status').textContent = labPending ? 'Percobaan belum dikonfirmasi. Coba simpan lagi.' : ''; panelButtons(); held.clear(); panel.showModal();
+    el('tower-status').textContent = towerPending ? 'Percobaan belum dikonfirmasi. Coba simpan lagi.' : ''; towerButtons(); held.clear(); panel.showModal();
   } catch(error) {message.textContent = `Panel gagal dimuat. ${error.message}`;}
 }
-async function saveLab() {
-  if (!labPending || labSaving) return;
-  labSaving = true; panelButtons(); el('lab-status').textContent = 'Menyimpan percobaan…';
+async function saveTower() {
+  if (!towerPending || towerSaving) return;
+  towerSaving = true; towerButtons(); el('tower-status').textContent = 'Menyimpan percobaan…';
   try {
-    const body = labPending;
-    flags = await api('/api/lab',body);
-    sessionStorage.removeItem(pendingKey(body.room)); labPending = null;
-    const room = rooms[body.room-1];
-    el('lab-level').textContent = `Panel B${body.room} · ${flags[room.flag] ? 'Terverifikasi' : 'Belum terverifikasi'}`;
-    el('lab-status').textContent = body.is_correct ? (body.room === 4 ? 'Jawaban tepat. Keempat panel telah terverifikasi. Tangga menara di kanan B4 terbuka.' : 'Jawaban tepat. Pintu kanan terbuka.') : 'Jawaban belum tepat. Percobaan tersimpan. Periksa hasil dan coba lagi.';
+    const body = towerPending;
+    const bossWasDefeated = flags.tower_boss_defeated;
+    flags = await api('/api/tower',body);
+    if (body.floor === 2) updateBeam();
+    if (!bossWasDefeated && flags.tower_boss_defeated) tower.stageVictory();
+    sessionStorage.removeItem(pendingKey(body.floor)); towerPending = null;
+    const done = floors[body.floor-1].done(flags);
+    el('tower-level').textContent = isBoss(body.floor) ? (flags.tower_boss_defeated ? 'Guardian Eigen telah dikalahkan' : 'Perisai Guardian aktif') : (done ? 'Terverifikasi' : 'Belum terverifikasi');
+    el('tower-status').textContent = body.is_correct
+      ? (body.floor === 3 ? 'Jawaban tepat. Perisai jebol dan Guardian Eigen dikalahkan.' : body.floor === 2 ? 'Jawaban tepat. Jalan menuju puncak terbuka.' : 'Jawaban tepat. Pintu kanan terbuka.')
+      : 'Jawaban belum tepat. Percobaan tersimpan. Periksa hasil dan coba lagi.';
     renderFieldStatus(snapshot());
-  } catch(error) {el('lab-status').textContent = `Percobaan belum tersimpan. ${error.message}`;}
-  finally {labSaving = false; panelButtons();}
+  } catch(error) {el('tower-status').textContent = `Percobaan belum tersimpan. ${error.message}`;}
+  finally {towerSaving = false; towerButtons();}
 }
-el('lab-form').addEventListener('submit', event => {
-  event.preventDefault(); if (labPending || labSaving) return;
+el('tower-form').addEventListener('submit', event => {
+  event.preventDefault(); if (towerPending || towerSaving) return;
   try {
-    const room = basement.room + 1;
-    const submitted_result = JSON.stringify(Array.from(el('lab-fields').querySelectorAll('input'), input => input.value.trim()));
-    const is_correct = matrix.lab_check(room,submitted_result);
+    const floor = tower.floor + 1;
+    const submitted_result = JSON.stringify(Array.from(el('tower-fields').querySelectorAll('input'), input => input.value.trim()));
+    const is_correct = matrix.tower_check(floor,submitted_result);
     const attempt_id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
-    labPending = {room, submitted_result, is_correct, attempt_id};
-    sessionStorage.setItem(pendingKey(room),JSON.stringify(labPending));
-    void saveLab();
-  } catch(error) {el('lab-status').textContent = error instanceof WebAssembly.RuntimeError ? 'Lengkapi latihan matriks di Rust, build ulang WASM, lalu muat ulang halaman.' : `Pemeriksaan gagal. ${error.message}`;}
+    towerPending = {floor, submitted_result, is_correct, attempt_id};
+    sessionStorage.setItem(pendingKey(floor),JSON.stringify(towerPending));
+    void saveTower();
+  } catch(error) {el('tower-status').textContent = error instanceof WebAssembly.RuntimeError ? 'Lengkapi latihan di tower.rs, build ulang WASM, lalu muat ulang halaman.' : `Pemeriksaan gagal. ${error.message}`;}
 });
-el('lab-retry').addEventListener('click',saveLab);
-el('lab-close').addEventListener('click',() => panel.close());
-panel.addEventListener('cancel',event => { if (labSaving) event.preventDefault(); });
-panel.addEventListener('close',() => el('field').focus());
+el('tower-retry').addEventListener('click',saveTower);
+el('tower-close').addEventListener('click',() => panel.close());
+el('guardian-attack').addEventListener('click', () => {
+  tower.tryOrdinaryAttack();
+  panel.close();
+  message.textContent = 'Perisai memantulkan serangan biasa. Buka kembali panel dan gunakan arah vektor eigen.';
+});
+panel.addEventListener('cancel',event => { if (towerSaving) event.preventDefault(); });
+panel.addEventListener('close', () => {
+  tower.playVictory();
+  el('field').focus();
+});
 </script>
 </html>

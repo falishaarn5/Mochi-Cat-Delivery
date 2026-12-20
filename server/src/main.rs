@@ -1,4 +1,4 @@
-mod lab;
+mod tower;
 use argon2::{
     password_hash::{
         Error as PasswordError, PasswordHash, PasswordHasher, PasswordVerifier, SaltString,
@@ -11,7 +11,7 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use lab::{lab_attempt, LabFlags};
+use tower::{tower_attempt, TowerFlags};
 use rand_core::{OsRng, RngCore};
 use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
 use serde::{Deserialize, Serialize};
@@ -24,7 +24,7 @@ use std::{
 use tokio::sync::Semaphore;
 use tower_http::services::ServeDir;
 
-const SESSION_COOKIE: &str = "vector_valley_session_sprint04_student";
+const SESSION_COOKIE: &str = "vector_valley_session_sprint05_student";
 const SESSION_TTL: Duration = Duration::from_secs(8 * 60 * 60);
 
 type ApiError = (StatusCode, Json<ErrorResponse>);
@@ -61,7 +61,7 @@ struct Progress {
     weather: i64,
     catches: Vec<i64>,
     #[serde(flatten)]
-    lab: LabFlags,
+    tower: TowerFlags,
 }
 
 #[derive(Deserialize)]
@@ -150,11 +150,6 @@ fn migrate_schema(conn: &mut Connection) -> rusqlite::Result<()> {
             applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         );",
     )?;
-    // Early Sprint 4 saves recorded the same SQL under its original filename.
-    tx.execute(
-        "UPDATE schema_migrations SET name = '04_basement_matrix_lab.sql' WHERE name = '04_lab.sql'",
-        [],
-    )?;
     for (name, sql) in [
         ("01_init.sql", include_str!("../../migrations/01_init.sql")),
         (
@@ -162,8 +157,8 @@ fn migrate_schema(conn: &mut Connection) -> rusqlite::Result<()> {
             include_str!("../../migrations/03_weather_and_battle.sql"),
         ),
         (
-            "04_basement_matrix_lab.sql",
-            include_str!("../../migrations/04_basement_matrix_lab.sql"),
+            "05_tower_summit.sql",
+            include_str!("../../migrations/05_tower_summit.sql"),
         ),
     ] {
         let applied = tx.query_row(
@@ -184,7 +179,7 @@ async fn main() {
     let server_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let db_path = server_dir.join("game.db");
     let public_dir = server_dir.join("../public");
-    let port = std::env::var("VECTOR_VALLEY_PORT").map_or(43106, |value| {
+    let port = std::env::var("VECTOR_VALLEY_PORT").map_or(43108, |value| {
         value
             .parse::<u16>()
             .expect("VECTOR_VALLEY_PORT harus berupa nomor port")
@@ -197,8 +192,9 @@ async fn main() {
     migrate_schema(&mut conn).expect("Gagal menjalankan migrasi SQLite");
 
     let app = Router::new()
+        .route("/api/warp-ready", get(warp_ready))
         .route("/api/login", post(login_or_register).get(current_progress))
-        .route("/api/lab", post(lab_attempt))
+        .route("/api/tower", post(tower_attempt))
         .route("/api/progress", post(save_progress))
         .route("/api/battle-logs", get(battle_logs))
         .fallback_service(ServeDir::new(&public_dir))
@@ -302,6 +298,13 @@ fn authenticate(
     Ok((user_id, response))
 }
 
+async fn warp_ready() -> ([(header::HeaderName, &'static str); 1], Json<serde_json::Value>) {
+    (
+        [(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")],
+        Json(serde_json::json!({"sprint": 5, "entrance": "basement"})),
+    )
+}
+
 async fn login_or_register(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -387,7 +390,7 @@ fn read_progress(conn: &Connection, user_id: i64) -> rusqlite::Result<StateRespo
         state: Progress {
             weather,
             catches,
-            lab: LabFlags::load(conn, user_id)?,
+            tower: TowerFlags::load(conn, user_id)?,
         },
     })
 }
