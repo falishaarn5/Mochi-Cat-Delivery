@@ -204,13 +204,149 @@ impl Matrix {
 
         Some(right)
     }
+
+    pub fn rref_with_pivots(
+        &self,
+        max_pivot_cols: usize
+    ) -> (Matrix, Vec<usize>) {
+        let mut m = self.clone();
+        let mut pivot_cols = Vec::new();
+        let mut lead_row = 0;
+
+        let limit_cols = max_pivot_cols.min(m.cols);
+
+        for col in 0..limit_cols {
+            if lead_row >= m.rows {
+                break;
+            }
+
+            // Mencari elemen pivot terbesar pada kolom
+            let mut pivot_row = lead_row;
+            let mut max_val = m.get(lead_row, col).abs();
+
+            for r in (lead_row + 1)..m.rows {
+                let val = m.get(r, col).abs();
+
+                if val > max_val {
+                    max_val = val;
+                    pivot_row = r;
+                }
+            }
+
+            // Jika pivot mendekati nol, lanjut ke kolom berikutnya
+            if max_val <= EPS {
+                continue;
+            }
+
+            // Menukar baris jika diperlukan
+            if pivot_row != lead_row {
+                for c in 0..m.cols {
+                    let temp = m.get(lead_row, c);
+                    m.set(lead_row, c, m.get(pivot_row, c));
+                    m.set(pivot_row, c, temp);
+                }
+            }
+
+            // Membuat elemen pivot menjadi 1
+            let pivot_val = m.get(lead_row, col);
+
+            for c in 0..m.cols {
+                m.set(
+                    lead_row,
+                    c,
+                    m.get(lead_row, c) / pivot_val
+                );
+            }
+
+            // Menghilangkan elemen lain pada kolom pivot
+            for r in 0..m.rows {
+                if r == lead_row {
+                    continue;
+                }
+
+                let factor = m.get(r, col);
+
+                if factor.abs() > EPS {
+                    for c in 0..m.cols {
+                        let val = m.get(r, c)
+                            - factor * m.get(lead_row, c);
+
+                        m.set(r, c, val);
+                    }
+                }
+            }
+
+            pivot_cols.push(col);
+            lead_row += 1;
+        }
+
+        // Membersihkan nilai yang mendekati nol
+        for value in &mut m.data {
+            if value.abs() <= EPS {
+                *value = 0.0;
+            }
+        }
+
+        (m, pivot_cols)
+    }
+
     pub fn rank_and_nullity(&self) -> (usize, usize) {
         todo!("Tentukan rank dan dimensi kernel.")
     }
 }
 
-pub fn solve_spl_non_homogen(_a: &Matrix, _b: &[f64]) -> NonHomogenSolution {
-    todo!("Bedakan solusi unik, tak hingga, dan sistem tidak konsisten.")
+pub fn solve_spl_non_homogen(a: &Matrix, b: &[f64]) -> NonHomogenSolution {
+    if a.rows != b.len() {
+        return NonHomogenSolution::Inconsistent;
+    }
+
+    let mut augmented = Matrix::new(
+        a.rows,
+        a.cols + 1,
+        vec![0.0; a.rows * (a.cols + 1)],
+    );
+
+    // Membentuk matriks augmented [A | b]
+    for i in 0..a.rows {
+        for j in 0..a.cols {
+            augmented.set(i, j, a.get(i, j));
+        }
+
+        augmented.set(i, a.cols, b[i]);
+    }
+
+    // Melakukan eliminasi Gauss-Jordan
+    let (rref, pivots) = augmented.rref_with_pivots(a.cols);
+
+    // Memeriksa apakah sistem tidak konsisten
+    for i in 0..rref.rows {
+        let mut all_zero = true;
+
+        for j in 0..a.cols {
+            if rref.get(i, j).abs() > EPS {
+                all_zero = false;
+                break;
+            }
+        }
+
+        if all_zero && rref.get(i, a.cols).abs() > EPS {
+            return NonHomogenSolution::Inconsistent;
+        }
+    }
+
+    // Memeriksa apakah terdapat variabel bebas
+    if pivots.len() < a.cols {
+        return NonHomogenSolution::Infinite;
+    }
+
+    // Mengambil nilai solusi unik
+    let mut solution = vec![0.0; a.cols];
+
+    for (row, &col) in pivots.iter().enumerate() {
+        solution[col] = rref.get(row, a.cols);
+    }
+
+    NonHomogenSolution::Unique(solution)
 }
 pub fn solve_spl_homogen(_a: &Matrix) -> HomogenSolution {
     todo!("Jika ada variabel bebas, kembalikan satu vektor kernel bukan nol.")
