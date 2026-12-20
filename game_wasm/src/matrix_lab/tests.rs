@@ -100,3 +100,24 @@ fn cross_product_has_orientation_and_is_orthogonal() {
     }
     approx(&cross_product_3d(a, a), &[0.; 3]);
 }
+
+#[test]
+fn one_by_one_matrix_operations_are_correct() {
+    let a = Matrix::new(1, 1, vec![4.]);
+    let b = Matrix::new(1, 1, vec![3.]);
+
+    let product = a.multiply(&b).unwrap();
+    assert_eq!((product.rows, product.cols), (1, 1));
+    approx(&product.data, &[12.]);
+
+    let transposed = a.transpose();
+    assert_eq!((transposed.rows, transposed.cols), (1, 1));
+    approx(&transposed.data, &[4.]);
+
+    let determinant = a.det_obe().unwrap();
+    approx(&[determinant], &[4.]);
+
+    let inverse = a.inverse_gauss_jordan().unwrap();
+    assert_eq!((inverse.rows, inverse.cols), (1, 1));
+    approx(&inverse.data, &[0.25]);
+}
