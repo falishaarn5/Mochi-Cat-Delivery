@@ -291,7 +291,10 @@ impl Matrix {
     }
 
     pub fn rank_and_nullity(&self) -> (usize, usize) {
-        todo!("Tentukan rank dan dimensi kernel.")
+        let (_rref, pivots) = self.rref_with_pivots(self.cols);
+        let rank = pivots.len();
+        let nullity = self.cols - rank;
+        (rank, nullity)
     }
 }
 
@@ -376,7 +379,15 @@ pub fn solve_spl_homogen(a: &Matrix) -> HomogenSolution {
 }
 
 pub fn cross_product_3d(_a: [f64; 3], _b: [f64; 3]) -> [f64; 3] {
-    todo!("Hitung hasil kali silang dengan kaidah tangan kanan.")
+    let cx = _a[1] * _b[2] - _a[2] * _b[1];
+    let cy = _a[2] * _b[0] - _a[0] * _b[2];
+    let cz = _a[0] * _b[1] - _a[1] * _b[0];
+
+    [
+        if cx.abs() <= EPS { 0.0 } else { cx },
+        if cy.abs() <= EPS { 0.0 } else { cy },
+        if cz.abs() <= EPS { 0.0 } else { cz },
+    ]
 }
 
 #[cfg(test)]
