@@ -121,3 +121,32 @@ fn one_by_one_matrix_operations_are_correct() {
     assert_eq!((inverse.rows, inverse.cols), (1, 1));
     approx(&inverse.data, &[0.25]);
 }
+
+#[test]
+fn cross_product_basis_anticommutative_and_panel_b3() {
+    let i = [1., 0., 0.];
+    let j = [0., 1., 0.];
+    let k = [0., 0., 1.];
+    approx(&cross_product_3d(i, j), &k);
+    approx(&cross_product_3d(j, i), &[0., 0., -1.]);
+
+    let a = [2., -1., 3.];
+    let b = [1., 4., -2.];
+    let ab = cross_product_3d(a, b);
+    let ba = cross_product_3d(b, a);
+    approx(&ab, &[-10., 7., 9.]);
+    approx(&ba, &[10., -7., -9.]);
+}
+
+#[test]
+fn rank_and_nullity_theorem_and_panel_b4() {
+    let b4 = Matrix::new(2, 3, vec![1., 2., -1., 2., 4., -2.]);
+    let (rank, nullity) = b4.rank_and_nullity();
+    assert_eq!((rank, nullity), (1, 2));
+    assert_eq!(rank + nullity, b4.cols);
+
+    let eye = Matrix::new(3, 3, vec![1., 0., 0., 0., 1., 0., 0., 0., 1.]);
+    let (r_id, n_id) = eye.rank_and_nullity();
+    assert_eq!((r_id, n_id), (3, 0));
+    assert_eq!(r_id + n_id, eye.cols);
+}
