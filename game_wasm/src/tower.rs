@@ -172,7 +172,21 @@ pub fn apply_linear_transform(_col0: [f64; 2], _col1: [f64; 2], _v: [f64; 2]) ->
 /// `a`, `m`, `b` disimpan baris per baris: `a[0]` adalah baris pertama A.
 /// Perkalian dari kiri (A) dan dari kanan (B) keduanya diterapkan.
 pub fn apply_matrix_operator(_a: Mat2, _m: Mat2, _b: Mat2) -> Mat2 {
-    todo!("Hitung (A * M) * B.")
+    // Helper untuk perkalian dua matriks 2x2 (row-major)
+    let mul = |x: Mat2, y: Mat2| -> Mat2 {
+        [
+            [
+                x[0][0] * y[0][0] + x[0][1] * y[1][0],
+                x[0][0] * y[0][1] + x[0][1] * y[1][1],
+            ],
+            [
+                x[1][0] * y[0][0] + x[1][1] * y[1][0],
+                x[1][0] * y[0][1] + x[1][1] * y[1][1],
+            ],
+        ]
+    };
+
+    mul(mul(_a, _m), _b)
 }
 
 /// MINGGU 14: Nilai eigen matriks 2 x 2 dari persamaan karakteristik.
