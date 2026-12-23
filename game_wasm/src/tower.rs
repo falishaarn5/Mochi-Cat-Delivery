@@ -161,7 +161,10 @@ pub fn gram_schmidt_3d(v1: Vec3, v2: Vec3, v3: Vec3) -> Option<[Vec3; 3]> {
 ///
 /// `col0` dan `col1` adalah kolom pertama dan kedua dari A.
 pub fn apply_linear_transform(_col0: [f64; 2], _col1: [f64; 2], _v: [f64; 2]) -> [f64; 2] {
-    todo!("Hitung col0 * v[0] + col1 * v[1].")
+    [
+        col0[0] * v[0] + col1[0] * v[1],
+        col0[1] * v[0] + col1[1] * v[1],
+    ]
 }
 
 /// Transformasi linear pada ruang matriks 2 x 2, T(M) = A M B.
